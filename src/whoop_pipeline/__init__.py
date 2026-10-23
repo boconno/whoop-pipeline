@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from whoop-pipeline!")
+    from whoop_pipeline.cli import main as cli_main
+
+    cli_main()

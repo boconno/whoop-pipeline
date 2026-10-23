@@ -9,7 +9,7 @@ are loaded into DuckDB, transformed with dbt, and visualized in Streamlit.
 ## Status
 
 - [x] Phase 0: guardrails (gitignore, secret scanning, linting, CI)
-- [ ] Phase 1: synthetic data → DuckDB → first Streamlit chart
+- [x] Phase 1: synthetic data → DuckDB → first Streamlit chart
 - [ ] Phase 2: dbt models and tests
 - [ ] Phase 3: full dashboard
 - [ ] Phase 4: WHOOP v2 API ingestion
@@ -22,6 +22,34 @@ Requires [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync
 uv run pre-commit install   # enables gitleaks, ruff, and file checks on every commit
+```
+
+## Quickstart (synthetic data, no WHOOP account needed)
+
+```sh
+uv run whoop-pipeline load                         # sample_data/*.csv -> data/sample.duckdb
+uv run streamlit run src/whoop_pipeline/app.py     # opens the dashboard in your browser
+```
+
+## Using your own WHOOP data
+
+1. In the WHOOP app, request a data export and download the zip.
+2. Unzip its CSVs into `data/raw/whoop_export/` (git-ignored).
+3. Load and view it:
+
+```sh
+uv run whoop-pipeline load --source real                       # -> data/whoop.duckdb
+WHOOP_SOURCE=real uv run streamlit run src/whoop_pipeline/app.py
+```
+
+## Sample data
+
+`sample_data/` is produced by a seeded generator (`src/whoop_pipeline/synthetic/generate.py`)
+in the same format as the WHOOP export. A test checks the committed files match the generator
+byte for byte, so they can only ever be synthetic. To regenerate:
+
+```sh
+uv run whoop-pipeline generate-sample
 ```
 
 ## Development

@@ -1,0 +1,3 @@
+# Don't send Streamlit usage statistics anywhere; this app can show health data.
+[browser]
+gatherUsageStats = false
