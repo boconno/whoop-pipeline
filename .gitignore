@@ -1,0 +1,17 @@
+# Python / uv
+.venv/
+__pycache__/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data (may contain real health data)
+# Sample data for demos belongs in sample_data/ as CSV (committed)
+/data/
+*.duckdb
+*.parquet
+
+# Claude Code personal settings
+.claude/settings.local.json
