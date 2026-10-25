@@ -1,15 +1,14 @@
 # Raw API tables, loaded by `whoop-pipeline load`: one row per API record, with the JSON
 # payload exactly as received plus the file it came from, the endpoint and fetch time.
 # A record fetched more than once has one row per fetch; staging keeps the newest.
-# Sample data: the synthetic fixture in sample_data/api_placeholder/. Real data: files
-# saved by `whoop-pipeline fetch` under data/raw/api/ (empty until the first fetch).
-# PLACEHOLDER: the staging models' JSON paths are unverified until Phase 4c.
+# Sample data: synthetic files in sample_data/api/. Real data: files saved by
+# `whoop-pipeline fetch` under data/raw/api/ (empty until the first fetch).
 version: 2
 
 sources:
   - name: api
     schema: raw
-    description: Saved WHOOP v2 API responses. PLACEHOLDER until Phase 4.
+    description: Saved WHOOP v2 API responses.
     tables:
       - name: api_cycles
         description: Records from /v2/cycle.

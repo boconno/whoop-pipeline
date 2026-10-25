@@ -25,6 +25,7 @@ from whoop_pipeline.errors import (
 from whoop_pipeline.ingest.api_json import load_api_json
 from whoop_pipeline.ingest.csv_export import load_csv_export
 from whoop_pipeline.logs import FILE_ONLY_LOGGER_NAME, log_file, setup_logging
+from whoop_pipeline.probe import probe_api
 from whoop_pipeline.synthetic.generate import generate
 from whoop_pipeline.whoop_api import oauth
 from whoop_pipeline.whoop_api.client import WhoopClient, make_http_client
@@ -87,6 +88,11 @@ def _dbt(args: argparse.Namespace) -> None:
 def _report(args: argparse.Namespace) -> None:
     db_path, _ = _target_db(args)
     dbt_runner.report(db_path)
+
+
+def _probe_api(args: argparse.Namespace) -> None:
+    db_path, _ = _target_db(args)
+    probe_api(db_path)
 
 
 def _auth_login(args: argparse.Namespace) -> None:
@@ -206,6 +212,12 @@ def build_parser() -> argparse.ArgumentParser:
     rep = commands.add_parser("report", help="re-print the summary of the last dbt run")
     _add_db_options(rep)
     rep.set_defaults(func=_report)
+
+    probe = commands.add_parser(
+        "probe-api", help="describe the saved API data: field names, types and counts only"
+    )
+    _add_db_options(probe)
+    probe.set_defaults(func=_probe_api)
 
     auth = commands.add_parser("auth", help="log in to the WHOOP API (tokens go in the Keychain)")
     auth_commands = auth.add_subparsers(dest="auth_command", required=True)

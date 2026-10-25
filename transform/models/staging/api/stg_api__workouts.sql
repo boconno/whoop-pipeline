@@ -1,8 +1,5 @@
--- PLACEHOLDER: built against a synthetic JSON fixture, not real WHOOP v2 responses.
--- Field names and units (e.g. kilojoule, zone *_milli) must be verified in Phase 4.
---
--- One row per workout from the API, in the shared workout contract. The fixture's
--- workouts carry no cycle_id, so each is assigned to the cycle whose time span contains
+-- One row per workout from the API, in the shared workout contract. WHOOP's workouts
+-- carry no cycle_id, so each is assigned to the cycle whose time span contains
 -- its start. HR zone percentages are each zone's share of zones 0-5 combined.
 
 with workouts as (

@@ -1,9 +1,10 @@
--- PLACEHOLDER: built against a synthetic JSON fixture, not real WHOOP v2 responses.
--- Field names and units (e.g. kilojoule, *_milli) must be verified in Phase 4.
---
 -- One row per WHOOP cycle from the API, in the shared cycle contract. The API returns
 -- recovery as a separate record, so it is joined on here (the export puts it on the
 -- cycle row). If a record was fetched more than once, the latest fetch wins.
+--
+-- A day without strap data comes back SCORED but with zero heart rates and a
+-- timezone_offset that isn't an offset (seen in real data). Its scores become NULL,
+-- like the export's blanks, and its offset is taken from the neighbouring cycles.
 
 with cycles as (
     select * from {{ source('api', 'api_cycles') }}
@@ -22,12 +23,22 @@ parsed_cycles as (
         {{ json_text('$.id') }} as cycle_id,
         {{ api_utc_ts(json_text('$.start')) }} as cycle_start_at_utc,
         {{ api_utc_ts(json_text('$.end')) }} as cycle_end_at_utc,
-        {{ offset_minutes(json_text('$.timezone_offset')) }} as tz_offset_minutes,
+        {{ offset_minutes(json_text('$.timezone_offset')) }} as parsed_offset_minutes,
+        coalesce({{ to_number(json_text('$.score.max_heart_rate')) }} > 0, false) as has_data,
         {{ to_number(json_text('$.score.strain')) }} as day_strain,
         {{ to_number(json_text('$.score.kilojoule')) }} / 4.184 as energy_burned_kcal,
         {{ to_number(json_text('$.score.max_heart_rate')) }} as max_hr_bpm,
         {{ to_number(json_text('$.score.average_heart_rate')) }} as avg_hr_bpm
     from cycles
+),
+
+filled_cycles as (
+    select
+        *,
+        {{ fill_missing_offset('parsed_offset_minutes', 'cycle_start_at_utc') }}
+            as tz_offset_minutes,
+        parsed_offset_minutes is null as tz_offset_is_inferred
+    from parsed_cycles
 ),
 
 parsed_recoveries as (
@@ -48,7 +59,7 @@ select
     c.cycle_end_at_utc,
     {{ format_offset('c.tz_offset_minutes') }} as tz_offset,
     c.tz_offset_minutes,
-    false as tz_offset_is_inferred,
+    c.tz_offset_is_inferred,
     {{ utc_to_local('c.cycle_start_at_utc', 'c.tz_offset_minutes') }} as cycle_start_at_local,
     {{ utc_to_local('c.cycle_end_at_utc', 'c.tz_offset_minutes') }} as cycle_end_at_local,
     cast({{ utc_to_local('c.cycle_start_at_utc', 'c.tz_offset_minutes') }} as date)
@@ -58,9 +69,9 @@ select
     r.hrv_ms,
     r.skin_temp_c,
     r.blood_oxygen_pct,
-    c.day_strain,
-    c.energy_burned_kcal,
-    c.max_hr_bpm,
-    c.avg_hr_bpm
-from parsed_cycles as c
+    case when c.has_data then c.day_strain end as day_strain,
+    case when c.has_data then c.energy_burned_kcal end as energy_burned_kcal,
+    case when c.has_data then c.max_hr_bpm end as max_hr_bpm,
+    case when c.has_data then c.avg_hr_bpm end as avg_hr_bpm
+from filled_cycles as c
 left join parsed_recoveries as r using (cycle_id)

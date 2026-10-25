@@ -20,7 +20,7 @@ src layout: the importable package is `src/whoop_pipeline/`. Put new modules ins
 ## Data and secrets
 
 - Never commit real health data or secrets (API keys, tokens, credentials, `.env` files).
-- Sample data for demos belongs in `sample_data/` as CSV and is committed, so it must be synthetic, never real health data. The one exception to CSV is synthetic API JSON fixtures, which go in `sample_data/api_placeholder/`.
+- Sample data for demos belongs in `sample_data/` as CSV and is committed, so it must be synthetic, never real health data. The one exception to CSV is synthetic API JSON fixtures, which go in `sample_data/api/`.
 - Local data belongs in the top-level `data/` folder or in `*.duckdb` / `*.parquet` files, all of which are git-ignored. Do not change `.gitignore` to un-ignore them.
 - `.claude/settings.json` denies Claude Code reads of `.env` files and of `~/.ssh`, `~/.aws`, and `~/.config/gh`.
 - Error messages and logs must never contain data values (only names and counts). Raise `PipelineError` subclasses from `src/whoop_pipeline/errors.py` for expected problems; the CLI's `run()` handles everything else.

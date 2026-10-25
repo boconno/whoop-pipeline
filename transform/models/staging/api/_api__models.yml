@@ -1,6 +1,8 @@
-# PLACEHOLDER: these models are built against a synthetic JSON fixture
-# (sample_data/api_placeholder/), not real WHOOP v2 responses. Every JSON path and unit
-# below is a best guess and MUST be verified against real payloads in Phase 4.
+# Every JSON path below was checked against real WHOOP v2 responses with
+# `whoop-pipeline probe-api` (Phase 4c): it exists, with the expected type. Units come
+# from the field names (*_milli, kilojoule, *_celsius); recovery, resting HR, HRV and
+# strain are also cross-checked against the export by
+# assert_sources_agree_on_overlapping_cycles.
 #
 # Each column description gives the JSON path it comes from (the rename mapping) and
 # any unit conversion. Output columns follow the same contract as the export staging
@@ -10,7 +12,7 @@ version: 2
 models:
   - name: stg_api__cycles
     description: >
-      PLACEHOLDER. One row per cycle from /v2/cycle, joined to /v2/recovery on cycle_id.
+      One row per cycle from /v2/cycle, joined to /v2/recovery on cycle_id.
       Latest fetch wins if a record was saved more than once.
     columns:
       - name: source
@@ -26,7 +28,9 @@ models:
       - name: tz_offset_minutes
         description: "cycle `timezone_offset` as signed minutes from UTC."
       - name: tz_offset_is_inferred
-        description: Always false (API times are already UTC).
+        description: >
+          True when `timezone_offset` wasn't an offset (a day without strap data) and
+          was taken from the nearest cycle instead.
       - name: cycle_start_at_local
         description: cycle_start_at_utc shifted by the offset.
       - name: cycle_end_at_local
@@ -44,17 +48,17 @@ models:
       - name: blood_oxygen_pct
         description: "recovery `score.spo2_percentage`."
       - name: day_strain
-        description: "cycle `score.strain`."
+        description: "cycle `score.strain`. NULL when max_heart_rate is 0 (no strap data)."
       - name: energy_burned_kcal
-        description: "cycle `score.kilojoule` / 4.184 (kilojoules to kilocalories)."
+        description: "cycle `score.kilojoule` / 4.184 (kilojoules to kilocalories). NULL when max_heart_rate is 0 (no strap data)."
       - name: max_hr_bpm
-        description: "cycle `score.max_heart_rate`."
+        description: "cycle `score.max_heart_rate`. NULL when max_heart_rate is 0 (no strap data)."
       - name: avg_hr_bpm
-        description: "cycle `score.average_heart_rate`."
+        description: "cycle `score.average_heart_rate`. NULL when max_heart_rate is 0 (no strap data)."
 
   - name: stg_api__sleeps
     description: >
-      PLACEHOLDER. One row per sleep from /v2/activity/sleep, including naps. Durations
+      One row per sleep from /v2/activity/sleep, including naps. Durations
       converted from milliseconds to minutes.
     columns:
       - name: source
@@ -111,7 +115,7 @@ models:
 
   - name: stg_api__workouts
     description: >
-      PLACEHOLDER. One row per workout from /v2/activity/workout, assigned to the cycle
+      One row per workout from /v2/activity/workout, assigned to the cycle
       whose time span contains its start.
     data_tests:
       - unique_combination:

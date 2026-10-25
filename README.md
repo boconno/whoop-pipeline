@@ -10,9 +10,9 @@ are loaded into DuckDB, transformed with dbt, and visualized in Streamlit.
 
 - [x] Phase 0: guardrails (gitignore, secret scanning, linting, CI)
 - [x] Phase 1: synthetic data → DuckDB → first Streamlit chart
-- [x] Phase 2: dbt models and tests (API side is a PLACEHOLDER until Phase 4)
+- [x] Phase 2: dbt models and tests
 - [ ] Phase 3: dashboard (on hold: data sources first)
-- [ ] Phase 4: WHOOP v2 API ingestion (4a login and 4b fetch done; 4c real API models next)
+- [ ] Phase 4: WHOOP v2 API ingestion (4a login, 4b fetch and 4c real API models done; 4d overlap check next)
 - [ ] Phase 5: polish
 
 ## Setup
@@ -69,9 +69,8 @@ API JSON  ──┘  (as     (clean     (union;       └─ fct_workouts
   the API wins; the export fills in older history.
 - **marts**: what the dashboard reads.
 
-> **PLACEHOLDER:** the API staging models are built against a synthetic JSON fixture
-> (`sample_data/api_placeholder/`), not real WHOOP responses. Field names and units (e.g.
-> milliseconds, kilojoules) must be verified against real payloads in Phase 4.
+The API staging models were checked against real WHOOP responses with
+`whoop-pipeline probe-api`, which prints field names, types and counts but never values.
 
 ## Developing against sample data
 
@@ -147,7 +146,7 @@ so anything printed in the terminal is safe to paste.
 ## Sample data
 
 `sample_data/` is produced by a seeded generator (`src/whoop_pipeline/synthetic/generate.py`)
-in the same format as the WHOOP export, plus the placeholder API fixture. A test checks the
+in the same format as the WHOOP export, plus saved API responses with the same fields as real ones. A test checks the
 committed files match the generator byte for byte, so they can only ever be synthetic. To
 regenerate:
 
@@ -166,7 +165,7 @@ uv run pre-commit run --all-files   # run every hook, including gitleaks
 
 ## Data and secrets
 
-- `sample_data/`: synthetic CSVs and the placeholder API JSON (`api_placeholder/<kind>/`,
+- `sample_data/`: synthetic CSVs and synthetic API JSON (`api/<kind>/`,
   in the same layout `fetch` uses), committed. The only place CSV files are allowed in git.
 - `data/`, `*.duckdb`, `*.parquet`, `*.zip`: git-ignored, for your real data.
 - Credentials are read from environment variables. See `.env.example` for the names.

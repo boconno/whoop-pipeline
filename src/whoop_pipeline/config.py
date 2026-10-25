@@ -22,9 +22,9 @@ CSV_DIRS = {
     "real": DATA_DIR / "raw" / "whoop_export",  # unzip your WHOOP export here
 }
 
-# Where saved API responses for each source live (real API ingestion arrives in Phase 4).
+# Where saved API responses for each source live (written by `whoop-pipeline fetch` for real data).
 API_DIRS = {
-    "sample": SAMPLE_DATA_DIR / "api_placeholder",
+    "sample": SAMPLE_DATA_DIR / "api",
     "real": DATA_DIR / "raw" / "api",
 }
 

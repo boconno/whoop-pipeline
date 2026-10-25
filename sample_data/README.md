@@ -11,7 +11,8 @@ uv run whoop-pipeline generate-sample
 - `*.csv`: one year of fake data in the WHOOP CSV export format, with deliberate edge cases:
   an in-progress latest cycle (blank end time and scores), naps, blank skin temp and blood
   oxygen on the oldest rows, days with two workouts, and a timezone change.
-- `api_placeholder/<kind>/<time>-full.json`: a **PLACEHOLDER** guess at saved WHOOP v2
-  API responses, in the same folder layout `whoop-pipeline fetch` uses for real data,
-  covering the most recent 14 cycles so the two sources overlap. The field names and units
-  are unverified and will be checked against real responses in Phase 4.
+- `api/<kind>/<time>-full.json`: fake saved WHOOP v2 API responses, in the same folder
+  layout `whoop-pipeline fetch` uses for real data, covering the most recent 14 cycles so
+  the two sources overlap. Field names and types match real responses (a test checks this
+  against the field list from `probe-api`). Includes the no-data day: SCORED with zero
+  heart rates and a timezone value that isn't an offset.

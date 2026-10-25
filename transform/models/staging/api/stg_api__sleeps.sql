@@ -1,6 +1,3 @@
--- PLACEHOLDER: built against a synthetic JSON fixture, not real WHOOP v2 responses.
--- Field names and units (e.g. *_milli durations) must be verified in Phase 4.
---
 -- One row per sleep (main sleeps and naps) from the API, in the shared sleep contract.
 -- Durations arrive in milliseconds and are converted to minutes. The cycle is found
 -- through cycle_id.

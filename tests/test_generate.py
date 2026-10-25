@@ -7,6 +7,7 @@ import pytest
 from whoop_pipeline import config
 from whoop_pipeline.ingest.api_json import API_FILES
 from whoop_pipeline.ingest.csv_export import EXPORT_FILES
+from whoop_pipeline.probe import field_stats
 from whoop_pipeline.synthetic.generate import API_DIR_NAME, API_OVERLAP_CYCLES, generate
 
 # The exact WHOOP export headers the staging models are written against.
@@ -122,10 +123,10 @@ def test_one_completed_cycle_has_no_data_and_an_unrecognisable_timezone(sample):
     assert odd[0]["Cycle start time"] not in sleep_cycles
 
 
-def test_api_fixture_is_labelled_placeholder_and_overlaps_recent_cycles(sample):
+def test_api_fixture_is_labelled_synthetic_and_overlaps_recent_cycles(sample):
     for kind, api_file in API_FILES.items():
         doc = _api(sample, kind)
-        assert "PLACEHOLDER" in doc["_note"]
+        assert "SYNTHETIC" in doc["_note"]
         assert doc["endpoint"] == api_file.endpoint
     cycles = _api(sample, "cycles")["records"]
     assert len(cycles) == API_OVERLAP_CYCLES
@@ -146,9 +147,58 @@ def test_committed_sample_data_matches_generator(sample):
     committed_api = (config.SAMPLE_DATA_DIR / API_DIR_NAME).rglob("*.json")
     assert sorted(p.relative_to(config.SAMPLE_DATA_DIR) for p in committed_api) == [
         rel for rel in generated if rel.parts[0] == API_DIR_NAME
-    ], "stale files in sample_data/api_placeholder/; run `uv run whoop-pipeline generate-sample`"
+    ], "stale files in sample_data/api/; run `uv run whoop-pipeline generate-sample`"
     for rel in generated:
         assert (config.SAMPLE_DATA_DIR / rel).read_bytes() == (sample / rel).read_bytes(), (
             f"sample_data/{rel} differs from the generator; "
             "run `uv run whoop-pipeline generate-sample`"
         )
+
+
+# Field paths in real WHOOP v2 responses, from `whoop-pipeline probe-api` on real data
+# (Phase 4c, 2026-10-25). Names only; no values.
+_REAL_API_FIELDS = {
+    "cycles": """created_at end id score score.average_heart_rate score.kilojoule
+        score.max_heart_rate score.strain score_state start step_count timezone_offset
+        updated_at user_id""",
+    "recoveries": """created_at cycle_id score score.hrv_rmssd_milli score.recovery_score
+        score.resting_heart_rate score.skin_temp_celsius score.spo2_percentage
+        score.user_calibrating score_state sleep_id updated_at user_id""",
+    "sleeps": """created_at cycle_id end id nap score score.respiratory_rate
+        score.sleep_consistency_percentage score.sleep_efficiency_percentage
+        score.sleep_needed score.sleep_needed.baseline_milli
+        score.sleep_needed.need_from_recent_nap_milli
+        score.sleep_needed.need_from_recent_strain_milli
+        score.sleep_needed.need_from_sleep_debt_milli score.sleep_performance_percentage
+        score.stage_summary score.stage_summary.disturbance_count
+        score.stage_summary.sleep_cycle_count score.stage_summary.total_awake_time_milli
+        score.stage_summary.total_in_bed_time_milli
+        score.stage_summary.total_light_sleep_time_milli
+        score.stage_summary.total_no_data_time_milli
+        score.stage_summary.total_rem_sleep_time_milli
+        score.stage_summary.total_slow_wave_sleep_time_milli score_state start
+        timezone_offset updated_at user_id v1_id""",
+    "workouts": """created_at end id score score.altitude_change_meter
+        score.altitude_gain_meter score.average_heart_rate score.distance_meter
+        score.kilojoule score.max_heart_rate score.percent_recorded score.strain
+        score.zone_durations score.zone_durations.zone_five_milli
+        score.zone_durations.zone_four_milli score.zone_durations.zone_one_milli
+        score.zone_durations.zone_three_milli score.zone_durations.zone_two_milli
+        score.zone_durations.zone_zero_milli score_state sport_id sport_name start
+        timezone_offset updated_at user_id v1_id""",
+}
+
+
+def test_api_fixture_has_exactly_the_real_whoop_fields(sample):
+    for kind, fields in _REAL_API_FIELDS.items():
+        payloads = (json.dumps(r) for r in _api(sample, kind)["records"])
+        _, stats = field_stats(payloads)
+        assert set(stats) - {"$"} == {f"$.{f}" for f in fields.split()}, kind
+
+
+def test_api_no_data_cycle_looks_like_real_data(sample):
+    odd = [c for c in _api(sample, "cycles")["records"] if c["timezone_offset"][0] not in "+-"]
+    assert len(odd) == 1
+    assert odd[0]["score_state"] == "SCORED" and odd[0]["score"]["max_heart_rate"] == 0
+    recovered = {r["cycle_id"] for r in _api(sample, "recoveries")["records"]}
+    assert odd[0]["id"] not in recovered

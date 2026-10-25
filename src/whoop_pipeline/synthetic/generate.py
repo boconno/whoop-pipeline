@@ -1,4 +1,4 @@
-"""Generate synthetic WHOOP data: CSV export files plus a placeholder API fixture.
+"""Generate synthetic WHOOP data: CSV export files plus saved API responses.
 
 Every value is made up by a seeded random number generator, so the output is the same
 on every run. Metrics are lightly linked so charts look believable: less sleep and
@@ -11,11 +11,12 @@ Deliberate edge cases (the dbt models and tests must handle these):
 - some days have two workouts
 - a trip changes the timezone from UTC-05:00 to UTC-08:00 and back
 - one completed cycle with no data at all (strap not worn): blank scores, no sleep or
-  workouts, and an unrecognisable 'Cycle timezone' value, as seen in a real export
+  workouts, and an unrecognisable timezone value, as seen in real data. In the API it
+  is SCORED with zero heart rates, also as seen in real data
 
 Times in the CSVs are local wall-clock time with the offset in 'Cycle timezone'.
-The API fixture (api_placeholder/) is a PLACEHOLDER guess at the WHOOP v2 shape, built
-from the same simulated days so the two sources overlap on the most recent cycles.
+The saved API responses (api/) cover the most recent cycles of the same simulated days,
+so the two sources overlap. Their field names and types match real WHOOP v2 responses.
 """
 
 import csv
@@ -34,18 +35,19 @@ TRIP_OFFSET_MIN = -8 * 60  # UTC-08:00
 TRIP_CYCLES = range(200, 210)
 NO_SKIN_TEMP_SPO2_CYCLES = 45  # oldest cycles have blank skin temp and blood oxygen
 NAP_PROBABILITY = 0.05
-NO_DATA_CYCLE = 120  # strap not worn: nothing recorded
+NO_DATA_CYCLES_FROM_END = 6  # strap not worn: nothing recorded (inside the API window)
 NO_DATA_TIMEZONE = "None"  # stand-in for a non-offset timezone value; the real one is unknown
 API_OVERLAP_CYCLES = 14  # the API fixture covers the most recent cycles only
 ACTIVITIES = ["Running", "Cycling", "Weightlifting", "Walking", "Yoga", "Swimming"]
 MAX_STRAIN = 21.0
 KJ_PER_KCAL = 4.184
 FAKE_USER_ID = 10001
-API_DIR_NAME = "api_placeholder"
+API_DIR_NAME = "api"
 API_NOTE = (
-    "SYNTHETIC PLACEHOLDER. Not real data and not a verified WHOOP API response. "
-    "Field names and units must be checked against real v2 payloads in Phase 4."
+    "SYNTHETIC. Not real data. Field names and types match real WHOOP v2 responses "
+    "(checked with `whoop-pipeline probe-api` in Phase 4c); the values are made up."
 )
+SPORT_IDS = {name: 100 + i for i, name in enumerate(ACTIVITIES)}  # made-up ids
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -130,13 +132,14 @@ def simulate(days: int = 365, seed: int = 42) -> list[dict]:
             "start": start,
             "end": starts[i + 1] if i + 1 < days else None,
             "offset": offsets[i],
+            "no_data": i == days - NO_DATA_CYCLES_FROM_END,
             "sleep": None,
             "naps": [],
             "workouts": [],
         }
         cycles.append(cycle)
         # In progress (asleep right now) or no data recorded: nothing scored.
-        if cycle["end"] is None or i == NO_DATA_CYCLE:
+        if cycle["end"] is None or cycle["no_data"]:
             cycle["scores"] = None
             continue
 
@@ -258,7 +261,7 @@ def export_rows(cycles: list[dict]) -> dict[str, list[list]]:
         cycle_cols = [
             _export_ts(c["start"], off),
             _export_ts(c["end"], off) if c["end"] else "",
-            NO_DATA_TIMEZONE if c["index"] == NO_DATA_CYCLE else _export_tz(off),
+            NO_DATA_TIMEZONE if c["no_data"] else _export_tz(off),
         ]
         if c["scores"] is None:
             rows["physiological_cycles.csv"].append(cycle_cols + [""] * 23)
@@ -302,7 +305,7 @@ def export_rows(cycles: list[dict]) -> dict[str, list[list]]:
     return rows
 
 
-# --- API placeholder format --------------------------------------------------------------
+# --- API response format ------------------------------------------------------------------
 
 
 def _api_common(c: dict, start, end, scored: bool) -> dict:
@@ -312,7 +315,8 @@ def _api_common(c: dict, start, end, scored: bool) -> dict:
         "updated_at": _api_ts(end or start),
         "start": _api_ts(start),
         "end": _api_ts(end),
-        "timezone_offset": _api_tz(c["offset"]),
+        # The real no-data cycle has a non-offset text value here, as in the export.
+        "timezone_offset": NO_DATA_TIMEZONE if c["no_data"] else _api_tz(c["offset"]),
         "score_state": "SCORED" if scored else "PENDING_SCORE",
     }
 
@@ -324,9 +328,12 @@ def _api_sleep(c: dict, s: dict) -> dict:
         "id": s["id"],
         "cycle_id": c["id"],
         **_api_common(c, s["start"], s["end"], scored=True),
+        "v1_id": None,
         "nap": s["is_nap"],
         "score": {
             "stage_summary": {
+                "sleep_cycle_count": s["asleep"] // 90,
+                "disturbance_count": s["awake"] // 4,
                 "total_in_bed_time_milli": s["in_bed"] * minute,
                 "total_awake_time_milli": s["awake"] * minute,
                 "total_no_data_time_milli": 0,
@@ -352,17 +359,21 @@ def api_records(cycles: list[dict]) -> dict[str, list[dict]]:
     records = {kind: [] for kind in API_FILES}
     for c in cycles[-API_OVERLAP_CYCLES:]:
         sc = c["scores"]
+        if c["no_data"]:  # real data: SCORED, but with zero heart rates
+            score = {"strain": 0.0, "kilojoule": 0.0, "average_heart_rate": 0, "max_heart_rate": 0}
+        else:
+            score = sc and {
+                "strain": sc["strain"],
+                "kilojoule": round(sc["kcal"] * KJ_PER_KCAL, 1),
+                "average_heart_rate": sc["avg_hr"],
+                "max_heart_rate": sc["max_hr"],
+            }
         records["cycles"].append(
             {
                 "id": c["id"],
-                **_api_common(c, c["start"], c["end"], scored=sc is not None),
-                "score": sc
-                and {
-                    "strain": sc["strain"],
-                    "kilojoule": round(sc["kcal"] * KJ_PER_KCAL, 1),
-                    "average_heart_rate": sc["avg_hr"],
-                    "max_heart_rate": sc["max_hr"],
-                },
+                **_api_common(c, c["start"], c["end"], scored=score is not None),
+                "score": score,
+                "step_count": round(4000 + 450 * sc["strain"]) if sc else None,
             }
         )
         if sc is None:
@@ -393,6 +404,8 @@ def api_records(cycles: list[dict]) -> dict[str, list[dict]]:
                 {
                     "id": w["id"],
                     **_api_common(c, w["start"], w["end"], scored=True),
+                    "v1_id": None,
+                    "sport_id": SPORT_IDS[w["activity"]],
                     "sport_name": w["activity"].lower(),
                     "score": {
                         "strain": w["strain"],
@@ -401,6 +414,8 @@ def api_records(cycles: list[dict]) -> dict[str, list[dict]]:
                         "kilojoule": round(w["kcal"] * KJ_PER_KCAL, 1),
                         "percent_recorded": 100,
                         "distance_meter": w["distance_m"],
+                        "altitude_gain_meter": w["distance_m"] and round(w["distance_m"] / 400, 1),
+                        "altitude_change_meter": w["distance_m"] and 0.0,
                         "zone_durations": {
                             "zone_zero_milli": 0,
                             "zone_one_milli": zone_ms[0],
