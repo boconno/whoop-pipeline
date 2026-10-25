@@ -101,3 +101,43 @@ def test_credentials_tokens_and_api_bodies_never_reach_output_or_logs(monkeypatc
     assert "returned 1 record" in out
     assert MARKER not in out
     assert MARKER not in log_file().read_text()
+
+
+def test_fetched_records_never_reach_output_or_logs(tmp_path, monkeypatch, capsys):
+    """fetch with records, paging tokens and an error page that all contain the marker."""
+    import time
+
+    import httpx
+    import pytest
+
+    from whoop_pipeline import cli, config
+    from whoop_pipeline.logs import log_file
+    from whoop_pipeline.whoop_api.tokens import Token, save_token
+
+    monkeypatch.setenv("WHOOP_CLIENT_ID", f"id-{MARKER}")
+    monkeypatch.setenv("WHOOP_CLIENT_SECRET", f"secret-{MARKER}")
+    monkeypatch.setenv("WHOOP_REDIRECT_URI", "http://localhost:8080/callback")
+    monkeypatch.setitem(config.API_DIRS, "real", tmp_path / "api")
+    save_token(Token(f"access-{MARKER}", f"refresh-{MARKER}", time.time() + 3600, "offline"))
+
+    def handler(request):
+        if request.url.path.endswith("/workout"):
+            return httpx.Response(403, json={"error": MARKER})
+        if request.url.params.get("nextToken"):
+            return httpx.Response(200, json={"records": [{"note": MARKER}]})
+        return httpx.Response(200, json={"records": [{"note": MARKER}], "next_token": MARKER})
+
+    monkeypatch.setattr(
+        cli, "make_http_client", lambda: httpx.Client(transport=httpx.MockTransport(handler))
+    )
+    for command in (["fetch"], ["--debug", "fetch", "--full"]):
+        monkeypatch.setattr("sys.argv", ["whoop-pipeline", *command])
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 4  # workouts fail after the other kinds are saved
+    out = capsys.readouterr().out
+    assert "cycles" in out and "2 record(s)" in out
+    assert MARKER not in out
+    assert MARKER not in log_file().read_text()
+    saved = next((tmp_path / "api" / "cycles").glob("*.json"))
+    assert MARKER in saved.read_text()  # the data itself is saved, just never shown

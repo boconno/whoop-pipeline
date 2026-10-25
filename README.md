@@ -12,7 +12,7 @@ are loaded into DuckDB, transformed with dbt, and visualized in Streamlit.
 - [x] Phase 1: synthetic data → DuckDB → first Streamlit chart
 - [x] Phase 2: dbt models and tests (API side is a PLACEHOLDER until Phase 4)
 - [ ] Phase 3: dashboard (on hold: data sources first)
-- [ ] Phase 4: WHOOP v2 API ingestion (4a login done; 4b fetch next)
+- [ ] Phase 4: WHOOP v2 API ingestion (4a login and 4b fetch done; 4c real API models next)
 - [ ] Phase 5: polish
 
 ## Setup
@@ -59,7 +59,8 @@ API JSON  ──┘  (as     (clean     (union;       └─ fct_workouts
 ```
 
 - **raw**: `raw.export_*` (CSV, original headers, all text, fully replaced on each load) and
-  `raw.api_*` (one row per API record: JSON `payload`, `endpoint`, `fetched_at`).
+  `raw.api_*` (one row per API record: JSON `payload`, `source_file`, `endpoint`,
+  `fetched_at`; rebuilt from the saved API files on each load).
 - **staging** (`transform/models/staging/`): one set of models per source, both producing
   the same clean contract: snake_case names with units (`recovery_score_pct`, `hrv_ms`,
   `deep_sleep_min`), UTC timestamps plus the original offset and a local date, booleans,
@@ -95,6 +96,24 @@ uv run --env-file .env whoop-pipeline auth status   # scopes, minutes left, refr
 uv run --env-file .env whoop-pipeline auth check    # fetches ONE cycle and prints only a count
 uv run --env-file .env whoop-pipeline auth logout   # deletes the saved token (--revoke: also at WHOOP)
 ```
+
+Then download your data and load it next to the export:
+
+```sh
+uv run --env-file .env whoop-pipeline fetch    # cycles, recoveries, sleeps, workouts -> data/raw/api/
+uv run whoop-pipeline load --source real       # export + every saved API file -> data/whoop.duckdb
+uv run whoop-pipeline dbt --source real build
+```
+
+`fetch` prints only page and record counts. The first run downloads your whole history;
+later runs download from 7 days before the previous fetch, because WHOOP can re-score
+recent sleeps and recoveries. Each run adds one new file per kind, named by when it ran
+(`data/raw/api/cycles/2026-10-25T183000Z.json`); files are never changed afterwards. When a
+record appears in several files, the most recently fetched copy wins.
+
+Records you delete in WHOOP aren't reported by the API, so they stay until you run
+`fetch --full`. That re-downloads everything into a `-full` file, and `load` then ignores
+the older files (it doesn't delete them).
 
 Tokens live in the macOS Keychain (item "whoop-pipeline"), never in files. Access tokens
 expire after about an hour and are refreshed automatically; refresh tokens rotate, so each
@@ -147,8 +166,8 @@ uv run pre-commit run --all-files   # run every hook, including gitleaks
 
 ## Data and secrets
 
-- `sample_data/`: synthetic CSVs and the placeholder API JSON, committed. The only place CSV
-  files are allowed in git.
+- `sample_data/`: synthetic CSVs and the placeholder API JSON (`api_placeholder/<kind>/`,
+  in the same layout `fetch` uses), committed. The only place CSV files are allowed in git.
 - `data/`, `*.duckdb`, `*.parquet`, `*.zip`: git-ignored, for your real data.
 - Credentials are read from environment variables. See `.env.example` for the names.
 - OAuth tokens are stored in the macOS keychain (via `keyring`), never on disk in the repo.

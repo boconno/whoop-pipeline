@@ -29,6 +29,7 @@ from whoop_pipeline.synthetic.generate import generate
 from whoop_pipeline.whoop_api import oauth
 from whoop_pipeline.whoop_api.client import WhoopClient, make_http_client
 from whoop_pipeline.whoop_api.credentials import load_credentials
+from whoop_pipeline.whoop_api.fetch import fetch_all
 from whoop_pipeline.whoop_api.tokens import delete_token, load_token, save_token
 
 log = logging.getLogger("whoop_pipeline.cli")
@@ -147,6 +148,14 @@ def _auth_logout(args: argparse.Namespace) -> None:
     log.info("removed the saved token" if removed else "no saved token to remove")
 
 
+def _fetch(args: argparse.Namespace) -> None:
+    api_dir = config.API_DIRS["real"]
+    with make_http_client() as http:
+        fetch_all(WhoopClient(load_credentials(), http), api_dir, full=args.full)
+    log.info("saved to %s", config.show_path(api_dir))
+    log.info("next: uv run whoop-pipeline load --source real")
+
+
 def _add_db_options(parser: argparse.ArgumentParser) -> None:
     target = parser.add_mutually_exclusive_group()
     target.add_argument(
@@ -211,6 +220,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--revoke", action="store_true", help="also remove this app's access at WHOOP"
     )
     logout.set_defaults(func=_auth_logout)
+
+    fetch = commands.add_parser(
+        "fetch", help="download your WHOOP records into data/raw/api/ (real data only)"
+    )
+    fetch.add_argument(
+        "--full", action="store_true", help="re-download the whole history, not just recent days"
+    )
+    fetch.set_defaults(func=_fetch)
     return parser
 
 

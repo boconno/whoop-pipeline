@@ -22,10 +22,10 @@ import csv
 import json
 import random
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from whoop_pipeline.ingest.api_json import API_FILES
+from whoop_pipeline.ingest.api_json import API_FILES, saved_file_name
 from whoop_pipeline.ingest.csv_export import EXPORT_FILES
 
 START_DATE = date(2025, 10, 1)  # first wake-up date; fixed so the output never changes
@@ -349,10 +349,10 @@ def _api_sleep(c: dict, s: dict) -> dict:
 
 
 def api_records(cycles: list[dict]) -> dict[str, list[dict]]:
-    records = {name: [] for name in API_FILES}
+    records = {kind: [] for kind in API_FILES}
     for c in cycles[-API_OVERLAP_CYCLES:]:
         sc = c["scores"]
-        records["cycles.json"].append(
+        records["cycles"].append(
             {
                 "id": c["id"],
                 **_api_common(c, c["start"], c["end"], scored=sc is not None),
@@ -367,7 +367,7 @@ def api_records(cycles: list[dict]) -> dict[str, list[dict]]:
         )
         if sc is None:
             continue
-        records["recoveries.json"].append(
+        records["recoveries"].append(
             {
                 "cycle_id": c["id"],
                 "sleep_id": c["sleep"]["id"],
@@ -386,10 +386,10 @@ def api_records(cycles: list[dict]) -> dict[str, list[dict]]:
             }
         )
         for s in [c["sleep"], *c["naps"]]:
-            records["sleeps.json"].append(_api_sleep(c, s))
+            records["sleeps"].append(_api_sleep(c, s))
         for w in c["workouts"]:
             zone_ms = [round(w["duration"] * 60_000 * share / 100) for share in w["zones"]]
-            records["workouts.json"].append(
+            records["workouts"].append(
                 {
                     "id": w["id"],
                     **_api_common(c, w["start"], w["end"], scored=True),
@@ -428,16 +428,20 @@ def generate(out_dir: Path, days: int = 365, seed: int = 42) -> dict[str, int]:
             writer.writerows(rows)
         counts[file_name] = len(rows)
 
-    api_dir = out_dir / API_DIR_NAME
-    api_dir.mkdir(exist_ok=True)
-    fetched_at = _api_ts(cycles[-1]["start"] + timedelta(hours=10))
-    for file_name, recs in api_records(cycles).items():
+    # One full fetch per kind, saved the way `whoop-pipeline fetch` saves real data.
+    fetched_at = (cycles[-1]["start"] + timedelta(hours=10)).replace(tzinfo=UTC)
+    for kind, recs in api_records(cycles).items():
+        kind_dir = out_dir / API_DIR_NAME / kind
+        kind_dir.mkdir(parents=True, exist_ok=True)
+        for old in kind_dir.glob("*.json"):  # from an earlier run with other settings
+            old.unlink()
         doc = {
             "_note": API_NOTE,
-            "endpoint": API_FILES[file_name].endpoint,
-            "fetched_at": fetched_at,
+            "endpoint": API_FILES[kind].endpoint,
+            "fetched_at": _api_ts(fetched_at),
             "records": recs,
         }
-        (api_dir / file_name).write_text(json.dumps(doc, indent=2) + "\n")
-        counts[f"{API_DIR_NAME}/{file_name}"] = len(recs)
+        file_name = saved_file_name(fetched_at, full=True)
+        (kind_dir / file_name).write_text(json.dumps(doc, indent=2) + "\n")
+        counts[f"{API_DIR_NAME}/{kind}/{file_name}"] = len(recs)
     return counts

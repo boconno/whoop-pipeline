@@ -49,8 +49,9 @@ def _rows(path):
         return list(csv.DictReader(f))
 
 
-def _api(sample, file_name):
-    return json.loads((sample / API_DIR_NAME / file_name).read_text())
+def _api(sample, kind):
+    [path] = (sample / API_DIR_NAME / kind).glob("*.json")
+    return json.loads(path.read_text())
 
 
 def test_loader_expects_exactly_the_whoop_headers():
@@ -122,14 +123,14 @@ def test_one_completed_cycle_has_no_data_and_an_unrecognisable_timezone(sample):
 
 
 def test_api_fixture_is_labelled_placeholder_and_overlaps_recent_cycles(sample):
-    for file_name, api_file in API_FILES.items():
-        doc = _api(sample, file_name)
+    for kind, api_file in API_FILES.items():
+        doc = _api(sample, kind)
         assert "PLACEHOLDER" in doc["_note"]
         assert doc["endpoint"] == api_file.endpoint
-    cycles = _api(sample, "cycles.json")["records"]
+    cycles = _api(sample, "cycles")["records"]
     assert len(cycles) == API_OVERLAP_CYCLES
     assert cycles[-1]["end"] is None and cycles[-1]["score"] is None
-    assert any(s["nap"] for s in _api(sample, "sleeps.json")["records"])
+    assert any(s["nap"] for s in _api(sample, "sleeps")["records"])
 
 
 def test_same_seed_gives_same_output(tmp_path):
@@ -142,6 +143,10 @@ def test_same_seed_gives_same_output(tmp_path):
 def test_committed_sample_data_matches_generator(sample):
     """sample_data/ must be exactly what the generator produces, i.e. fully synthetic."""
     generated = sorted(p.relative_to(sample) for p in sample.rglob("*.*"))
+    committed_api = (config.SAMPLE_DATA_DIR / API_DIR_NAME).rglob("*.json")
+    assert sorted(p.relative_to(config.SAMPLE_DATA_DIR) for p in committed_api) == [
+        rel for rel in generated if rel.parts[0] == API_DIR_NAME
+    ], "stale files in sample_data/api_placeholder/; run `uv run whoop-pipeline generate-sample`"
     for rel in generated:
         assert (config.SAMPLE_DATA_DIR / rel).read_bytes() == (sample / rel).read_bytes(), (
             f"sample_data/{rel} differs from the generator; "
