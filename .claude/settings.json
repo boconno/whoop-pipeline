@@ -5,7 +5,9 @@
       "Read(**/.env.*)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
-      "Read(~/.config/gh/**)"
+      "Read(~/.config/gh/**)",
+      "Read(./data/**)",
+      "Read(./**/*.duckdb)"
     ]
   }
 }
