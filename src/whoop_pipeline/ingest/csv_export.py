@@ -1,16 +1,16 @@
-"""Load WHOOP CSV export files into DuckDB `raw` tables.
+"""Load WHOOP CSV export files into DuckDB `raw.export_*` tables.
 
 The same loader handles the real export (data/raw/whoop_export/) and the synthetic
 sample (sample_data/), because the sample is generated in the export's format.
-Raw tables keep the export's original column names; cleaning happens later in dbt.
+Raw tables are kept exactly as received: original column names, every value as text.
+Each run fully replaces them. Cleaning and type casting happen later in dbt.
 """
 
 from pathlib import Path
 
 import duckdb
 
-# File name -> expected columns, in export order. Based on the WHOOP app's
-# "Export data" CSVs; check against a real export (Phase 1b) and update if WHOOP changes it.
+# File name -> expected columns, in export order (the WHOOP app's "Export data" CSVs).
 EXPORT_FILES: dict[str, list[str]] = {
     "physiological_cycles.csv": [
         "Cycle start time",
@@ -82,9 +82,13 @@ EXPORT_FILES: dict[str, list[str]] = {
 }
 
 
+# Table names used before Phase 2; dropped on load so stale copies don't linger.
+LEGACY_TABLES = ["raw.physiological_cycles", "raw.sleeps", "raw.workouts"]
+
+
 def table_name(file_name: str) -> str:
-    """physiological_cycles.csv -> raw.physiological_cycles"""
-    return f"raw.{Path(file_name).stem}"
+    """physiological_cycles.csv -> raw.export_physiological_cycles"""
+    return f"raw.export_{Path(file_name).stem}"
 
 
 def load_csv_export(conn: duckdb.DuckDBPyConnection, csv_dir: Path) -> dict[str, int]:
@@ -98,8 +102,16 @@ def load_csv_export(conn: duckdb.DuckDBPyConnection, csv_dir: Path) -> dict[str,
     for file_name in EXPORT_FILES:
         table = table_name(file_name)
         conn.execute(
-            f"CREATE OR REPLACE TABLE {table} AS SELECT * FROM read_csv(?, header = true)",
+            f"CREATE OR REPLACE TABLE {table} AS "
+            "SELECT * FROM read_csv(?, header = true, all_varchar = true)",
             [str(csv_dir / file_name)],
         )
+        actual = {row[0] for row in conn.execute(f"DESCRIBE {table}").fetchall()}
+        missing_cols = [col for col in EXPORT_FILES[file_name] if col not in actual]
+        if missing_cols:
+            # Column names only; never echo data values.
+            raise ValueError(f"{file_name} is missing expected columns: {missing_cols}")
         row_counts[table] = conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+    for legacy in LEGACY_TABLES:
+        conn.execute(f"DROP TABLE IF EXISTS {legacy}")
     return row_counts

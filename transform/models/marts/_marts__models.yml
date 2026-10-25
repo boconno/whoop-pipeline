@@ -1,0 +1,175 @@
+# Marts: the tables the dashboard reads. They read only the combined (int_*) models.
+# Only keys are NOT NULL; value columns may be NULL (the latest cycle is in progress,
+# naps have no sleep need, older devices have no skin temp or blood oxygen).
+# Range tests ignore NULLs and, like every test here, report counts only.
+version: 2
+
+models:
+  - name: fct_cycles
+    description: >
+      One row per WHOOP cycle: recovery, the main sleep, strain, nap and workout totals.
+      cycle_date is the local date you woke up from the cycle's main sleep.
+    columns:
+      - name: cycle_start_at_utc
+        description: Key.
+        data_tests: [not_null, unique]
+      - name: cycle_date
+        description: >
+          Local calendar date the cycle belongs to (wake-up date of its main sleep; for a
+          cycle with no main sleep yet, the local date 12 hours after it started).
+        data_tests: [not_null]
+      - name: is_in_progress
+        description: True for the current cycle (no end time yet).
+      - name: source
+        description: Which source this cycle came from ('api' or 'export').
+        data_tests: [not_null]
+      - name: recovery_score_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: resting_hr_bpm
+        data_tests:
+          - in_range: {arguments: {min_value: 25, max_value: 120}}
+      - name: hrv_ms
+        data_tests:
+          - in_range: {arguments: {min_value: 1, max_value: 300}}
+      - name: skin_temp_c
+        data_tests:
+          - in_range: {arguments: {min_value: 25, max_value: 42}}
+      - name: blood_oxygen_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 70, max_value: 100}}
+      - name: day_strain
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 21}}
+      - name: energy_burned_kcal
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: max_hr_bpm
+        data_tests:
+          - in_range: {arguments: {min_value: 30, max_value: 230}}
+      - name: avg_hr_bpm
+        data_tests:
+          - in_range: {arguments: {min_value: 25, max_value: 200}}
+      - name: sleep_performance_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: sleep_efficiency_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: sleep_consistency_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: asleep_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: in_bed_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: nap_count
+        data_tests: [not_null]
+      - name: workout_count
+        data_tests: [not_null]
+
+  - name: fct_sleeps
+    description: One row per sleep, including naps.
+    columns:
+      - name: sleep_start_at_utc
+        description: Key.
+        data_tests: [not_null, unique]
+      - name: cycle_start_at_utc
+        description: The cycle this sleep belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_cycles')
+                field: cycle_start_at_utc
+      - name: source
+        data_tests: [not_null]
+      - name: sleep_performance_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: sleep_efficiency_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: sleep_consistency_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: respiratory_rate_rpm
+        data_tests:
+          - in_range: {arguments: {min_value: 4, max_value: 40}}
+      - name: asleep_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: in_bed_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: light_sleep_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: deep_sleep_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: rem_sleep_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: awake_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: sleep_need_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: sleep_debt_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+
+  - name: fct_workouts
+    description: One row per workout.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [cycle_start_at_utc, workout_start_at_utc]
+    columns:
+      - name: cycle_start_at_utc
+        description: The cycle this workout belongs to. Key, with workout_start_at_utc.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_cycles')
+                field: cycle_start_at_utc
+      - name: workout_start_at_utc
+        description: Key, with cycle_start_at_utc.
+        data_tests: [not_null]
+      - name: source
+        data_tests: [not_null]
+      - name: duration_min
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: activity_strain
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 21}}
+      - name: energy_burned_kcal
+        data_tests:
+          - in_range: {arguments: {min_value: 0}}
+      - name: max_hr_bpm
+        data_tests:
+          - in_range: {arguments: {min_value: 30, max_value: 230}}
+      - name: avg_hr_bpm
+        data_tests:
+          - in_range: {arguments: {min_value: 25, max_value: 230}}
+      - name: hr_zone_1_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: hr_zone_2_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: hr_zone_3_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: hr_zone_4_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: hr_zone_5_pct
+        data_tests:
+          - in_range: {arguments: {min_value: 0, max_value: 100}}

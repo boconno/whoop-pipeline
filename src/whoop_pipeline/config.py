@@ -5,19 +5,27 @@ Sample and real data use separate DuckDB files so they can never mix.
 """
 
 import os
+import tempfile
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_DATA_DIR = PROJECT_ROOT / "sample_data"
 DATA_DIR = PROJECT_ROOT / "data"  # git-ignored
+DBT_DIR = PROJECT_ROOT / "transform"
 
 SOURCES = ("sample", "real")
 DEFAULT_SOURCE = "sample"
 
-# Where the CSV files for each source live.
+# Where the CSV export files for each source live.
 CSV_DIRS = {
     "sample": SAMPLE_DATA_DIR,
     "real": DATA_DIR / "raw" / "whoop_export",  # unzip your WHOOP export here
+}
+
+# Where saved API responses for each source live (real API ingestion arrives in Phase 4).
+API_DIRS = {
+    "sample": SAMPLE_DATA_DIR / "api_placeholder",
+    "real": DATA_DIR / "raw" / "api",
 }
 
 # One DuckDB file per source. Both live in data/, which is git-ignored.
@@ -26,6 +34,12 @@ DB_PATHS = {
     "real": DATA_DIR / "whoop.duckdb",
 }
 
+# Throwaway sample database outside the repo, for development and CI.
+TMP_SAMPLE_DB = Path(tempfile.gettempdir()) / "whoop-pipeline" / "sample.duckdb"
+
+# Overrides the database the dashboard and dbt read (set by `whoop-pipeline dbt`).
+DB_PATH_ENV = "WHOOP_DUCKDB_PATH"
+
 
 def current_source() -> str:
     """Return the data source selected by WHOOP_SOURCE, defaulting to sample data."""
@@ -33,3 +47,7 @@ def current_source() -> str:
     if source not in SOURCES:
         raise ValueError(f"WHOOP_SOURCE must be one of {SOURCES}, got {source!r}")
     return source
+
+
+def is_inside_data_dir(path: Path) -> bool:
+    return path.resolve().is_relative_to(DATA_DIR.resolve())

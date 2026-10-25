@@ -1,0 +1,30 @@
+name: whoop
+version: "1.0.0"
+config-version: 2
+profile: whoop
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+  version_check: false
+
+models:
+  whoop:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+data_tests:
+  whoop:
+    # Never copy failing rows into tables; failures report counts only.
+    +store_failures: false

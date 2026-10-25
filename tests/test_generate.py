@@ -1,54 +1,149 @@
 import csv
+import json
+from collections import Counter
+
+import pytest
 
 from whoop_pipeline import config
+from whoop_pipeline.ingest.api_json import API_FILES
 from whoop_pipeline.ingest.csv_export import EXPORT_FILES
-from whoop_pipeline.synthetic.generate import generate
+from whoop_pipeline.synthetic.generate import API_DIR_NAME, API_OVERLAP_CYCLES, generate
+
+# The exact WHOOP export headers the staging models are written against.
+EXPECTED_HEADERS = {
+    "physiological_cycles.csv": [
+        "Cycle start time", "Cycle end time", "Cycle timezone", "Recovery score %",
+        "Resting heart rate (bpm)", "Heart rate variability (ms)", "Skin temp (celsius)",
+        "Blood oxygen %", "Day Strain", "Energy burned (cal)", "Max HR (bpm)",
+        "Average HR (bpm)", "Sleep onset", "Wake onset", "Sleep performance %",
+        "Respiratory rate (rpm)", "Asleep duration (min)", "In bed duration (min)",
+        "Light sleep duration (min)", "Deep (SWS) duration (min)", "REM duration (min)",
+        "Awake duration (min)", "Sleep need (min)", "Sleep debt (min)", "Sleep efficiency %",
+        "Sleep consistency %",
+    ],
+    "sleeps.csv": [
+        "Cycle start time", "Cycle end time", "Cycle timezone", "Sleep onset", "Wake onset",
+        "Sleep performance %", "Respiratory rate (rpm)", "Asleep duration (min)",
+        "In bed duration (min)", "Light sleep duration (min)", "Deep (SWS) duration (min)",
+        "REM duration (min)", "Awake duration (min)", "Sleep need (min)", "Sleep debt (min)",
+        "Sleep efficiency %", "Sleep consistency %", "Nap",
+    ],
+    "workouts.csv": [
+        "Cycle start time", "Cycle end time", "Cycle timezone", "Workout start time",
+        "Workout end time", "Duration (min)", "Activity name", "Activity Strain",
+        "Energy burned (cal)", "Max HR (bpm)", "Average HR (bpm)", "HR Zone 1 %",
+        "HR Zone 2 %", "HR Zone 3 %", "HR Zone 4 %", "HR Zone 5 %", "GPS enabled",
+    ],
+}  # fmt: skip
 
 
-def _read(path):
+@pytest.fixture(scope="module")
+def sample(tmp_path_factory):
+    out = tmp_path_factory.mktemp("sample")
+    generate(out)
+    return out
+
+
+def _rows(path):
     with open(path, newline="") as f:
         return list(csv.DictReader(f))
 
 
-def test_writes_every_export_file_with_expected_headers(tmp_path):
-    generate(tmp_path, days=30)
-    for file_name, columns in EXPORT_FILES.items():
-        with open(tmp_path / file_name, newline="") as f:
+def _api(sample, file_name):
+    return json.loads((sample / API_DIR_NAME / file_name).read_text())
+
+
+def test_loader_expects_exactly_the_whoop_headers():
+    assert EXPORT_FILES == EXPECTED_HEADERS
+
+
+def test_writes_exact_headers(sample):
+    for file_name, columns in EXPECTED_HEADERS.items():
+        with open(sample / file_name, newline="") as f:
             assert next(csv.reader(f)) == columns
 
 
-def test_one_cycle_and_one_sleep_per_day(tmp_path):
-    counts = generate(tmp_path, days=30)
-    assert counts["physiological_cycles.csv"] == 30
-    assert counts["sleeps.csv"] == 30
+def test_values_stay_in_realistic_ranges(sample):
+    for row in _rows(sample / "physiological_cycles.csv"):
+        if row["Recovery score %"]:
+            assert 1 <= int(row["Recovery score %"]) <= 99
+            assert 0 <= float(row["Day Strain"]) <= 21
+    for row in _rows(sample / "workouts.csv"):
+        assert sum(int(row[f"HR Zone {n} %"]) for n in range(1, 6)) == 100
+    for row in _rows(sample / "sleeps.csv"):
+        stages = sum(
+            int(row[c])
+            for c in (
+                "Light sleep duration (min)",
+                "Deep (SWS) duration (min)",
+                "REM duration (min)",
+            )
+        )
+        assert stages == int(row["Asleep duration (min)"]) <= int(row["In bed duration (min)"])
 
 
-def test_values_stay_in_realistic_ranges(tmp_path):
-    generate(tmp_path, days=365)
-    for row in _read(tmp_path / "physiological_cycles.csv"):
-        assert 1 <= int(row["Recovery score %"]) <= 99
-        assert 0 <= float(row["Day Strain"]) <= 21
-        assert 20 <= int(row["Heart rate variability (ms)"]) <= 140
-    for row in _read(tmp_path / "workouts.csv"):
-        zones = [int(row[f"HR Zone {n} %"]) for n in range(1, 6)]
-        assert sum(zones) == 100
+def test_latest_cycle_is_in_progress_with_blank_scores(sample):
+    cycles = _rows(sample / "physiological_cycles.csv")
+    latest = cycles[-1]
+    assert latest["Cycle end time"] == ""
+    assert latest["Recovery score %"] == "" and latest["Day Strain"] == ""
+    assert all(c["Cycle end time"] for c in cycles[:-1])
+
+
+def test_includes_naps(sample):
+    naps = [r for r in _rows(sample / "sleeps.csv") if r["Nap"] == "true"]
+    assert naps
+    assert all(r["Sleep performance %"] == "" and r["Sleep need (min)"] == "" for r in naps)
+
+
+def test_oldest_rows_have_blank_skin_temp_and_blood_oxygen(sample):
+    cycles = _rows(sample / "physiological_cycles.csv")
+    assert cycles[0]["Skin temp (celsius)"] == "" and cycles[0]["Blood oxygen %"] == ""
+    assert cycles[-2]["Skin temp (celsius)"] != ""
+
+
+def test_some_days_have_two_workouts(sample):
+    per_cycle = Counter(r["Cycle start time"] for r in _rows(sample / "workouts.csv"))
+    assert 2 in per_cycle.values()
+
+
+def test_timezone_changes(sample):
+    zones = {r["Cycle timezone"] for r in _rows(sample / "physiological_cycles.csv")}
+    assert {"UTC-05:00", "UTC-08:00"} <= zones
+
+
+def test_one_completed_cycle_has_no_data_and_an_unrecognisable_timezone(sample):
+    cycles = _rows(sample / "physiological_cycles.csv")
+    odd = [c for c in cycles if not c["Cycle timezone"].startswith("UTC")]
+    assert len(odd) == 1
+    assert odd[0]["Cycle end time"] and not odd[0]["Recovery score %"]
+    sleep_cycles = {r["Cycle start time"] for r in _rows(sample / "sleeps.csv")}
+    assert odd[0]["Cycle start time"] not in sleep_cycles
+
+
+def test_api_fixture_is_labelled_placeholder_and_overlaps_recent_cycles(sample):
+    for file_name, api_file in API_FILES.items():
+        doc = _api(sample, file_name)
+        assert "PLACEHOLDER" in doc["_note"]
+        assert doc["endpoint"] == api_file.endpoint
+    cycles = _api(sample, "cycles.json")["records"]
+    assert len(cycles) == API_OVERLAP_CYCLES
+    assert cycles[-1]["end"] is None and cycles[-1]["score"] is None
+    assert any(s["nap"] for s in _api(sample, "sleeps.json")["records"])
 
 
 def test_same_seed_gives_same_output(tmp_path):
     generate(tmp_path / "a", days=30, seed=7)
     generate(tmp_path / "b", days=30, seed=7)
-    for file_name in EXPORT_FILES:
-        assert (tmp_path / "a" / file_name).read_bytes() == (
-            tmp_path / "b" / file_name
-        ).read_bytes()
+    for path in (tmp_path / "a").rglob("*.*"):
+        assert path.read_bytes() == (tmp_path / "b" / path.relative_to(tmp_path / "a")).read_bytes()
 
 
-def test_committed_sample_data_matches_generator(tmp_path):
+def test_committed_sample_data_matches_generator(sample):
     """sample_data/ must be exactly what the generator produces, i.e. fully synthetic."""
-    generate(tmp_path)
-    for file_name in EXPORT_FILES:
-        committed = (config.SAMPLE_DATA_DIR / file_name).read_bytes()
-        assert committed == (tmp_path / file_name).read_bytes(), (
-            f"sample_data/{file_name} differs from the generator; "
+    generated = sorted(p.relative_to(sample) for p in sample.rglob("*.*"))
+    for rel in generated:
+        assert (config.SAMPLE_DATA_DIR / rel).read_bytes() == (sample / rel).read_bytes(), (
+            f"sample_data/{rel} differs from the generator; "
             "run `uv run whoop-pipeline generate-sample`"
         )

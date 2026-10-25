@@ -1,0 +1,277 @@
+{
+  "_note": "SYNTHETIC PLACEHOLDER. Not real data and not a verified WHOOP API response. Field names and units must be checked against real v2 payloads in Phase 4.",
+  "endpoint": "/v2/activity/workout",
+  "fetched_at": "2026-09-30T12:56:00.000Z",
+  "records": [
+    {
+      "id": "b595459d-e5d2-4eae-9104-da0ce6508af4",
+      "user_id": 10001,
+      "created_at": "2026-09-17T17:20:00.000Z",
+      "updated_at": "2026-09-17T18:23:00.000Z",
+      "start": "2026-09-17T17:20:00.000Z",
+      "end": "2026-09-17T18:23:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "cycling",
+      "score": {
+        "strain": 11.3,
+        "average_heart_rate": 144,
+        "max_heart_rate": 177,
+        "kilojoule": 3062.7,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 1096200,
+          "zone_two_milli": 680400,
+          "zone_three_milli": 264600,
+          "zone_four_milli": 1020600,
+          "zone_five_milli": 718200
+        }
+      }
+    },
+    {
+      "id": "44424098-ba9c-4e3d-a5c3-79458063fce4",
+      "user_id": 10001,
+      "created_at": "2026-09-18T00:34:00.000Z",
+      "updated_at": "2026-09-18T01:06:00.000Z",
+      "start": "2026-09-18T00:34:00.000Z",
+      "end": "2026-09-18T01:06:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "running",
+      "score": {
+        "strain": 8.7,
+        "average_heart_rate": 135,
+        "max_heart_rate": 151,
+        "kilojoule": 1163.2,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 307200,
+          "zone_two_milli": 268800,
+          "zone_three_milli": 460800,
+          "zone_four_milli": 249600,
+          "zone_five_milli": 633600
+        }
+      }
+    },
+    {
+      "id": "4f7c1491-21fa-48a0-bcf4-ced1c17e3dc0",
+      "user_id": 10001,
+      "created_at": "2026-09-18T17:10:00.000Z",
+      "updated_at": "2026-09-18T17:58:00.000Z",
+      "start": "2026-09-18T17:10:00.000Z",
+      "end": "2026-09-18T17:58:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "running",
+      "score": {
+        "strain": 7.9,
+        "average_heart_rate": 128,
+        "max_heart_rate": 152,
+        "kilojoule": 1912.1,
+        "percent_recorded": 100,
+        "distance_meter": 8929,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 518400,
+          "zone_two_milli": 489600,
+          "zone_three_milli": 720000,
+          "zone_four_milli": 604800,
+          "zone_five_milli": 547200
+        }
+      }
+    },
+    {
+      "id": "173be226-44d9-4a2d-8b56-eb48be3de265",
+      "user_id": 10001,
+      "created_at": "2026-09-19T14:26:00.000Z",
+      "updated_at": "2026-09-19T14:43:00.000Z",
+      "start": "2026-09-19T14:26:00.000Z",
+      "end": "2026-09-19T14:43:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "yoga",
+      "score": {
+        "strain": 5.3,
+        "average_heart_rate": 135,
+        "max_heart_rate": 158,
+        "kilojoule": 790.8,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 122400,
+          "zone_two_milli": 132600,
+          "zone_three_milli": 326400,
+          "zone_four_milli": 204000,
+          "zone_five_milli": 234600
+        }
+      }
+    },
+    {
+      "id": "99d75477-5f8b-40f7-b92e-efe040a8bd6b",
+      "user_id": 10001,
+      "created_at": "2026-09-20T18:50:00.000Z",
+      "updated_at": "2026-09-20T19:20:00.000Z",
+      "start": "2026-09-20T18:50:00.000Z",
+      "end": "2026-09-20T19:20:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "weightlifting",
+      "score": {
+        "strain": 7.3,
+        "average_heart_rate": 128,
+        "max_heart_rate": 155,
+        "kilojoule": 1246.8,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 198000,
+          "zone_two_milli": 432000,
+          "zone_three_milli": 396000,
+          "zone_four_milli": 360000,
+          "zone_five_milli": 414000
+        }
+      }
+    },
+    {
+      "id": "63380b42-1887-4a69-aabd-37dac357a620",
+      "user_id": 10001,
+      "created_at": "2026-09-22T16:46:00.000Z",
+      "updated_at": "2026-09-22T17:07:00.000Z",
+      "start": "2026-09-22T16:46:00.000Z",
+      "end": "2026-09-22T17:07:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "cycling",
+      "score": {
+        "strain": 6.4,
+        "average_heart_rate": 123,
+        "max_heart_rate": 142,
+        "kilojoule": 815.9,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 201600,
+          "zone_two_milli": 189000,
+          "zone_three_milli": 176400,
+          "zone_four_milli": 315000,
+          "zone_five_milli": 378000
+        }
+      }
+    },
+    {
+      "id": "f47bffba-f561-4747-82d2-2c7408ea6671",
+      "user_id": 10001,
+      "created_at": "2026-09-23T14:47:00.000Z",
+      "updated_at": "2026-09-23T15:28:00.000Z",
+      "start": "2026-09-23T14:47:00.000Z",
+      "end": "2026-09-23T15:28:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "walking",
+      "score": {
+        "strain": 10.5,
+        "average_heart_rate": 141,
+        "max_heart_rate": 168,
+        "kilojoule": 1493.7,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 541200,
+          "zone_two_milli": 688800,
+          "zone_three_milli": 442800,
+          "zone_four_milli": 196800,
+          "zone_five_milli": 590400
+        }
+      }
+    },
+    {
+      "id": "931e5f89-20f5-428d-91ab-ac77292fadf7",
+      "user_id": 10001,
+      "created_at": "2026-09-23T16:49:00.000Z",
+      "updated_at": "2026-09-23T17:58:00.000Z",
+      "start": "2026-09-23T16:49:00.000Z",
+      "end": "2026-09-23T17:58:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "yoga",
+      "score": {
+        "strain": 11.2,
+        "average_heart_rate": 140,
+        "max_heart_rate": 169,
+        "kilojoule": 2753.1,
+        "percent_recorded": 100,
+        "distance_meter": null,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 331200,
+          "zone_two_milli": 1242000,
+          "zone_three_milli": 1283400,
+          "zone_four_milli": 910800,
+          "zone_five_milli": 372600
+        }
+      }
+    },
+    {
+      "id": "ba0ebd56-2045-4dbd-9835-e89b88f4ca54",
+      "user_id": 10001,
+      "created_at": "2026-09-25T14:16:00.000Z",
+      "updated_at": "2026-09-25T15:15:00.000Z",
+      "start": "2026-09-25T14:16:00.000Z",
+      "end": "2026-09-25T15:15:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "cycling",
+      "score": {
+        "strain": 11.5,
+        "average_heart_rate": 141,
+        "max_heart_rate": 169,
+        "kilojoule": 2598.3,
+        "percent_recorded": 100,
+        "distance_meter": 11117,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 920400,
+          "zone_two_milli": 460200,
+          "zone_three_milli": 566400,
+          "zone_four_milli": 672600,
+          "zone_five_milli": 920400
+        }
+      }
+    },
+    {
+      "id": "a83f18e2-6a11-415a-8834-777604cac3d1",
+      "user_id": 10001,
+      "created_at": "2026-09-27T12:39:00.000Z",
+      "updated_at": "2026-09-27T13:35:00.000Z",
+      "start": "2026-09-27T12:39:00.000Z",
+      "end": "2026-09-27T13:35:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "sport_name": "cycling",
+      "score": {
+        "strain": 10.1,
+        "average_heart_rate": 137,
+        "max_heart_rate": 166,
+        "kilojoule": 2133.8,
+        "percent_recorded": 100,
+        "distance_meter": 6661,
+        "zone_durations": {
+          "zone_zero_milli": 0,
+          "zone_one_milli": 840000,
+          "zone_two_milli": 1276800,
+          "zone_three_milli": 571200,
+          "zone_four_milli": 436800,
+          "zone_five_milli": 235200
+        }
+      }
+    }
+  ]
+}

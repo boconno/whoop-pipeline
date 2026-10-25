@@ -1,0 +1,41 @@
+# Combined models: both staging layers unioned. Rule: when a cycle exists in both
+# sources (same cycle_start_at_utc), the API wins; the export fills older history.
+# Sleeps and workouts follow their cycle's chosen source.
+version: 2
+
+models:
+  - name: int_cycles
+    description: Cycles from both sources, one row per cycle_start_at_utc.
+    columns:
+      - name: cycle_start_at_utc
+        data_tests: [not_null, unique]
+      - name: source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['export', 'api']
+
+  - name: int_sleeps
+    description: Sleeps (including naps) from each cycle's chosen source.
+    columns:
+      - name: sleep_start_at_utc
+        data_tests: [not_null, unique]
+      - name: cycle_start_at_utc
+        data_tests: [not_null]
+      - name: source
+        data_tests: [not_null]
+
+  - name: int_workouts
+    description: Workouts from each cycle's chosen source.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [cycle_start_at_utc, workout_start_at_utc]
+    columns:
+      - name: cycle_start_at_utc
+        data_tests: [not_null]
+      - name: workout_start_at_utc
+        data_tests: [not_null]
+      - name: source
+        data_tests: [not_null]

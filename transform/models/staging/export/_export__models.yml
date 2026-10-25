@@ -1,0 +1,177 @@
+# Staging models for the CSV export. Each column description starts with the original
+# export header it comes from (the rename mapping).
+#
+# Conventions shared with the API staging models (the "clean contract"):
+#   - snake_case names, unit in the name: _pct, _bpm, _ms, _min, _c, _kcal, _rpm
+#   - *_at_utc: TIMESTAMP in UTC; *_at_local: TIMESTAMP in local wall-clock time;
+#     tz_offset: '+hh:mm' / '-hh:mm'; tz_offset_minutes: signed minutes from UTC
+#   - all timestamps truncated to the minute so export and API rows share keys
+#   - numbers are DOUBLE; blanks and unparseable values are NULL
+#   - a missing or unrecognised timezone takes the nearest row's offset
+#     (tz_offset_is_inferred = true), so every row still gets UTC times
+#   - source: 'export' or 'api'
+#
+# ASSUMPTIONS about the export, checked on real data by warn-level tests:
+#   - times are local wall-clock time in the 'Cycle timezone' offset
+#     (assert_export_timestamps_look_local)
+#   - 'Energy burned (cal)' is kilocalories (food-label Calories), despite saying 'cal'
+#     (assert_export_energy_looks_like_kcal)
+version: 2
+
+models:
+  - name: stg_export__cycles
+    description: >
+      One row per cycle from physiological_cycles.csv: recovery and strain. The file's
+      sleep columns are not staged here; sleeps.csv carries the same data plus naps.
+    columns:
+      - name: source
+        description: Always 'export'.
+        data_tests: [not_null]
+      - name: cycle_start_at_utc
+        description: "'Cycle start time' converted from local time to UTC. Key."
+        data_tests: [not_null, unique]
+      - name: cycle_end_at_utc
+        description: "'Cycle end time' converted to UTC. NULL while the cycle is in progress."
+      - name: tz_offset
+        description: "'Cycle timezone' (e.g. 'UTC-05:00') normalised to '-05:00'."
+      - name: tz_offset_minutes
+        description: "'Cycle timezone' as signed minutes from UTC (e.g. -300)."
+      - name: tz_offset_is_inferred
+        description: >
+          True when 'Cycle timezone' was blank or not an offset, so the offset was copied
+          from the nearest earlier (else later) cycle by local start time.
+      - name: cycle_start_at_local
+        description: "'Cycle start time' as given (local)."
+      - name: cycle_end_at_local
+        description: "'Cycle end time' as given (local)."
+      - name: cycle_start_date_local
+        description: Local calendar date of cycle_start_at_local.
+      - name: recovery_score_pct
+        description: "'Recovery score %'. 0-100."
+      - name: resting_hr_bpm
+        description: "'Resting heart rate (bpm)'."
+      - name: hrv_ms
+        description: "'Heart rate variability (ms)'."
+      - name: skin_temp_c
+        description: "'Skin temp (celsius)'. Blank on older devices."
+      - name: blood_oxygen_pct
+        description: "'Blood oxygen %'. Blank on older devices."
+      - name: day_strain
+        description: "'Day Strain'. WHOOP's 0-21 scale."
+      - name: energy_burned_kcal
+        description: >
+          'Energy burned (cal)'. ASSUMED to be kilocalories (the "Calories" on food labels):
+          daily totals in the thousands only make sense in kcal. Unverified on real data;
+          see assert_export_energy_looks_like_kcal.
+      - name: max_hr_bpm
+        description: "'Max HR (bpm)'."
+      - name: avg_hr_bpm
+        description: "'Average HR (bpm)'."
+
+  - name: stg_export__sleeps
+    description: One row per sleep from sleeps.csv, including naps.
+    columns:
+      - name: source
+        description: Always 'export'.
+        data_tests: [not_null]
+      - name: sleep_start_at_utc
+        description: "'Sleep onset' converted to UTC. Key."
+        data_tests: [not_null, unique]
+      - name: sleep_end_at_utc
+        description: "'Wake onset' converted to UTC."
+      - name: cycle_start_at_utc
+        description: "'Cycle start time' converted to UTC. Links to the cycle."
+        data_tests: [not_null]
+      - name: tz_offset
+        description: "'Cycle timezone' normalised to '+hh:mm'."
+      - name: tz_offset_minutes
+        description: "'Cycle timezone' as signed minutes from UTC."
+      - name: tz_offset_is_inferred
+        description: True when the offset was filled from the nearest row (see stg_export__cycles).
+      - name: sleep_start_at_local
+        description: "'Sleep onset' as given (local)."
+      - name: sleep_end_at_local
+        description: "'Wake onset' as given (local)."
+      - name: sleep_date_local
+        description: Local calendar date you woke up on.
+      - name: is_nap
+        description: "'Nap' as BOOLEAN (true/false, yes/no, 1/0 accepted)."
+      - name: sleep_performance_pct
+        description: "'Sleep performance %'. Blank for naps."
+      - name: respiratory_rate_rpm
+        description: "'Respiratory rate (rpm)'. Breaths per minute."
+      - name: asleep_min
+        description: "'Asleep duration (min)'."
+      - name: in_bed_min
+        description: "'In bed duration (min)'."
+      - name: light_sleep_min
+        description: "'Light sleep duration (min)'."
+      - name: deep_sleep_min
+        description: "'Deep (SWS) duration (min)'. Slow-wave sleep."
+      - name: rem_sleep_min
+        description: "'REM duration (min)'."
+      - name: awake_min
+        description: "'Awake duration (min)'."
+      - name: sleep_need_min
+        description: "'Sleep need (min)'. Blank for naps."
+      - name: sleep_debt_min
+        description: "'Sleep debt (min)'. Blank for naps."
+      - name: sleep_efficiency_pct
+        description: "'Sleep efficiency %'."
+      - name: sleep_consistency_pct
+        description: "'Sleep consistency %'. Blank for naps."
+
+  - name: stg_export__workouts
+    description: One row per workout from workouts.csv.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [cycle_start_at_utc, workout_start_at_utc]
+    columns:
+      - name: source
+        description: Always 'export'.
+        data_tests: [not_null]
+      - name: cycle_start_at_utc
+        description: "'Cycle start time' converted to UTC. Key, with workout_start_at_utc."
+        data_tests: [not_null]
+      - name: workout_start_at_utc
+        description: "'Workout start time' converted to UTC. Key, with cycle_start_at_utc."
+        data_tests: [not_null]
+      - name: workout_end_at_utc
+        description: "'Workout end time' converted to UTC."
+      - name: tz_offset
+        description: "'Cycle timezone' normalised to '+hh:mm'."
+      - name: tz_offset_minutes
+        description: "'Cycle timezone' as signed minutes from UTC."
+      - name: tz_offset_is_inferred
+        description: True when the offset was filled from the nearest row (see stg_export__cycles).
+      - name: workout_start_at_local
+        description: "'Workout start time' as given (local)."
+      - name: workout_end_at_local
+        description: "'Workout end time' as given (local)."
+      - name: workout_date_local
+        description: Local calendar date the workout started.
+      - name: duration_min
+        description: "'Duration (min)'."
+      - name: activity_name
+        description: "'Activity name', trimmed."
+      - name: activity_strain
+        description: "'Activity Strain'. 0-21 scale."
+      - name: energy_burned_kcal
+        description: "'Energy burned (cal)'. ASSUMED kilocalories, as in stg_export__cycles."
+      - name: max_hr_bpm
+        description: "'Max HR (bpm)'."
+      - name: avg_hr_bpm
+        description: "'Average HR (bpm)'."
+      - name: hr_zone_1_pct
+        description: "'HR Zone 1 %'."
+      - name: hr_zone_2_pct
+        description: "'HR Zone 2 %'."
+      - name: hr_zone_3_pct
+        description: "'HR Zone 3 %'."
+      - name: hr_zone_4_pct
+        description: "'HR Zone 4 %'."
+      - name: hr_zone_5_pct
+        description: "'HR Zone 5 %'."
+      - name: gps_enabled
+        description: "'GPS enabled' as BOOLEAN."

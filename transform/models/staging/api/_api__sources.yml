@@ -1,0 +1,19 @@
+# Raw API tables, loaded by `whoop-pipeline load`: one row per API record, with the JSON
+# payload exactly as received plus the endpoint and fetch time.
+# PLACEHOLDER: until Phase 4 these hold only the synthetic fixture in
+# sample_data/api_placeholder/ (sample) or are empty (real).
+version: 2
+
+sources:
+  - name: api
+    schema: raw
+    description: Saved WHOOP v2 API responses. PLACEHOLDER until Phase 4.
+    tables:
+      - name: api_cycles
+        description: Records from /v2/cycle.
+      - name: api_recoveries
+        description: Records from /v2/recovery.
+      - name: api_sleeps
+        description: Records from /v2/activity/sleep.
+      - name: api_workouts
+        description: Records from /v2/activity/workout.

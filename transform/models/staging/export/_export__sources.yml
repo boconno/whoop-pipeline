@@ -1,0 +1,344 @@
+# Raw CSV export tables, loaded by `whoop-pipeline load` with original headers and every
+# value as text. The tests below only COUNT values that staging could not parse (they
+# would otherwise silently become NULL); they never print the values themselves.
+version: 2
+
+sources:
+  - name: export
+    schema: raw
+    description: WHOOP app "Export data" CSVs, exactly as received.
+    tables:
+      - name: export_physiological_cycles
+        description: "physiological_cycles.csv: one row per cycle (recovery, strain and the main sleep)."
+        columns:
+          - name: "Cycle start time"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Cycle end time"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Cycle timezone"
+            quote: true
+            description: >
+              Expected like 'UTC-05:00'. Other values are counted here (warning only) and get
+              the nearest cycle's offset in staging; see assert_export_tz_offsets_inferred.
+            data_tests:
+              - matches_pattern:
+                  arguments:
+                    pattern: "^(UTC)?[+-][0-9]{2}:[0-9]{2}$"
+                  config:
+                    severity: warn
+          - name: "Recovery score %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Resting heart rate (bpm)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Heart rate variability (ms)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Skin temp (celsius)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Blood oxygen %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Day Strain"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Energy burned (cal)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Max HR (bpm)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Average HR (bpm)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Sleep onset"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Wake onset"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Sleep performance %"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Respiratory rate (rpm)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Asleep duration (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "In bed duration (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Light sleep duration (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Deep (SWS) duration (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "REM duration (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Awake duration (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Sleep need (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Sleep debt (min)"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Sleep efficiency %"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+          - name: "Sleep consistency %"
+            quote: true
+            description: Not staged (sleeps.csv carries the same sleep data).
+      - name: export_sleeps
+        description: "sleeps.csv: one row per sleep, including naps."
+        columns:
+          - name: "Cycle start time"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Cycle end time"
+            quote: true
+            description: Not staged (the cycle's end comes from physiological_cycles.csv).
+          - name: "Cycle timezone"
+            quote: true
+            description: >
+              Expected like 'UTC-05:00'. Other values are counted here (warning only) and get
+              the nearest cycle's offset in staging; see assert_export_tz_offsets_inferred.
+            data_tests:
+              - matches_pattern:
+                  arguments:
+                    pattern: "^(UTC)?[+-][0-9]{2}:[0-9]{2}$"
+                  config:
+                    severity: warn
+          - name: "Sleep onset"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Wake onset"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Sleep performance %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Respiratory rate (rpm)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Asleep duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "In bed duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Light sleep duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Deep (SWS) duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "REM duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Awake duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Sleep need (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Sleep debt (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Sleep efficiency %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Sleep consistency %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Nap"
+            quote: true
+            data_tests:
+              - boolean_like
+      - name: export_workouts
+        description: "workouts.csv: one row per workout."
+        columns:
+          - name: "Cycle start time"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Cycle end time"
+            quote: true
+            description: Not staged (the cycle's end comes from physiological_cycles.csv).
+          - name: "Cycle timezone"
+            quote: true
+            description: >
+              Expected like 'UTC-05:00'. Other values are counted here (warning only) and get
+              the nearest cycle's offset in staging; see assert_export_tz_offsets_inferred.
+            data_tests:
+              - matches_pattern:
+                  arguments:
+                    pattern: "^(UTC)?[+-][0-9]{2}:[0-9]{2}$"
+                  config:
+                    severity: warn
+          - name: "Workout start time"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Workout end time"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: timestamp
+          - name: "Duration (min)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Activity name"
+            quote: true
+          - name: "Activity Strain"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Energy burned (cal)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Max HR (bpm)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "Average HR (bpm)"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "HR Zone 1 %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "HR Zone 2 %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "HR Zone 3 %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "HR Zone 4 %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "HR Zone 5 %"
+            quote: true
+            data_tests:
+              - parseable_as:
+                  arguments:
+                    data_type: double
+          - name: "GPS enabled"
+            quote: true
+            data_tests:
+              - boolean_like

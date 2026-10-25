@@ -1,9 +1,14 @@
 """Streamlit dashboard. Run with: uv run streamlit run src/whoop_pipeline/app.py
 
-Reads sample data by default; set WHOOP_SOURCE=real to view your own data.
+Reads the dbt marts. Sample data by default; set WHOOP_SOURCE=real to view your own
+data, or WHOOP_DUCKDB_PATH to point at any database (e.g. the throwaway sample one).
 """
 
+import os
+from pathlib import Path
+
 import altair as alt
+import duckdb
 import streamlit as st
 
 from whoop_pipeline import config
@@ -14,33 +19,42 @@ SERIES_COLOR = "#2a78d6"
 st.set_page_config(page_title="WHOOP Pipeline", layout="wide")
 
 source = config.current_source()
-db_path = config.DB_PATHS[source]
+db_path = Path(os.environ.get(config.DB_PATH_ENV) or config.DB_PATHS[source])
+setup_commands = (
+    f"uv run whoop-pipeline load --source {source}\n"
+    f"uv run whoop-pipeline dbt --source {source} build"
+)
 
 st.title("WHOOP Pipeline")
 if source == "sample":
     st.caption("Showing **synthetic sample data**, not a real person's health data.")
 else:
-    st.caption("Showing **your real data** from data/whoop.duckdb (local only).")
+    st.caption("Showing **your real data** (local only).")
 
 if not db_path.exists():
-    st.error(f"No database at `{db_path.relative_to(config.PROJECT_ROOT)}` yet.")
-    st.code(f"uv run whoop-pipeline load --source {source}", language="sh")
+    st.error("No database yet. Build it with:")
+    st.code(setup_commands, language="sh")
     st.stop()
 
-with connect(db_path, read_only=True) as conn:
-    # The recovery score belongs to the day you wake up on.
-    df = conn.execute(
-        """
-        SELECT
-            CAST("Wake onset" AS DATE)       AS day,
-            "Recovery score %"               AS recovery,
-            "Heart rate variability (ms)"    AS hrv,
-            "Resting heart rate (bpm)"       AS resting_hr
-        FROM raw.physiological_cycles
-        WHERE "Recovery score %" IS NOT NULL
-        ORDER BY day
-        """
-    ).df()
+try:
+    with connect(db_path, read_only=True) as conn:
+        # cycle_date is the day you woke up on, which is the day a recovery belongs to.
+        df = conn.execute(
+            """
+            SELECT
+                cycle_date         AS day,
+                recovery_score_pct AS recovery,
+                hrv_ms             AS hrv,
+                resting_hr_bpm     AS resting_hr
+            FROM marts.fct_cycles
+            WHERE recovery_score_pct IS NOT NULL
+            ORDER BY day
+            """
+        ).df()
+except duckdb.CatalogException:
+    st.error("The marts haven't been built yet. Build them with:")
+    st.code(setup_commands, language="sh")
+    st.stop()
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Days", f"{len(df):,}")

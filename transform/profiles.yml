@@ -1,0 +1,9 @@
+# No secrets here: the database path comes from WHOOP_DUCKDB_PATH,
+# which `uv run whoop-pipeline dbt ...` sets for you.
+whoop:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('WHOOP_DUCKDB_PATH') }}"
+      threads: 4

@@ -1,0 +1,455 @@
+{
+  "_note": "SYNTHETIC PLACEHOLDER. Not real data and not a verified WHOOP API response. Field names and units must be checked against real v2 payloads in Phase 4.",
+  "endpoint": "/v2/activity/sleep",
+  "fetched_at": "2026-09-30T12:56:00.000Z",
+  "records": [
+    {
+      "id": "2d49d235-bc77-4a20-b4a4-cb8027379316",
+      "cycle_id": 1000351,
+      "user_id": 10001,
+      "created_at": "2026-09-17T03:25:00.000Z",
+      "updated_at": "2026-09-17T11:06:00.000Z",
+      "start": "2026-09-17T03:25:00.000Z",
+      "end": "2026-09-17T11:06:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 27660000,
+          "total_awake_time_milli": 1920000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 14760000,
+          "total_slow_wave_sleep_time_milli": 4440000,
+          "total_rem_sleep_time_milli": 6540000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 600000,
+          "need_from_recent_strain_milli": 360000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.7,
+        "sleep_performance_percentage": 92,
+        "sleep_consistency_percentage": 75,
+        "sleep_efficiency_percentage": 93
+      }
+    },
+    {
+      "id": "2eb86221-172f-4d9b-ab02-c6611dc35362",
+      "cycle_id": 1000352,
+      "user_id": 10001,
+      "created_at": "2026-09-18T03:46:00.000Z",
+      "updated_at": "2026-09-18T10:22:00.000Z",
+      "start": "2026-09-18T03:46:00.000Z",
+      "end": "2026-09-18T10:22:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 23760000,
+          "total_awake_time_milli": 1620000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 12600000,
+          "total_slow_wave_sleep_time_milli": 4500000,
+          "total_rem_sleep_time_milli": 5040000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 660000,
+          "need_from_recent_strain_milli": 1800000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.6,
+        "sleep_performance_percentage": 75,
+        "sleep_consistency_percentage": 73,
+        "sleep_efficiency_percentage": 93
+      }
+    },
+    {
+      "id": "2ba439e6-d4ec-494f-afe1-d845a18af249",
+      "cycle_id": 1000353,
+      "user_id": 10001,
+      "created_at": "2026-09-19T03:24:00.000Z",
+      "updated_at": "2026-09-19T11:40:00.000Z",
+      "start": "2026-09-19T03:24:00.000Z",
+      "end": "2026-09-19T11:40:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 29760000,
+          "total_awake_time_milli": 1500000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 15960000,
+          "total_slow_wave_sleep_time_milli": 5880000,
+          "total_rem_sleep_time_milli": 6420000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 2220000,
+          "need_from_recent_strain_milli": 480000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.4,
+        "sleep_performance_percentage": 95,
+        "sleep_consistency_percentage": 93,
+        "sleep_efficiency_percentage": 95
+      }
+    },
+    {
+      "id": "6be1610b-28a3-4f6e-8205-9f80e6a98352",
+      "cycle_id": 1000354,
+      "user_id": 10001,
+      "created_at": "2026-09-20T03:52:00.000Z",
+      "updated_at": "2026-09-20T11:55:00.000Z",
+      "start": "2026-09-20T03:52:00.000Z",
+      "end": "2026-09-20T11:55:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 28980000,
+          "total_awake_time_milli": 1740000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 16380000,
+          "total_slow_wave_sleep_time_milli": 4800000,
+          "total_rem_sleep_time_milli": 6060000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 420000,
+          "need_from_recent_strain_milli": 540000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.2,
+        "sleep_performance_percentage": 97,
+        "sleep_consistency_percentage": 79,
+        "sleep_efficiency_percentage": 94
+      }
+    },
+    {
+      "id": "862a76f2-f15e-409c-b297-fa7ff719ae43",
+      "cycle_id": 1000355,
+      "user_id": 10001,
+      "created_at": "2026-09-21T03:26:00.000Z",
+      "updated_at": "2026-09-21T11:08:00.000Z",
+      "start": "2026-09-21T03:26:00.000Z",
+      "end": "2026-09-21T11:08:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 27720000,
+          "total_awake_time_milli": 2940000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 12900000,
+          "total_slow_wave_sleep_time_milli": 5580000,
+          "total_rem_sleep_time_milli": 6300000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 240000,
+          "need_from_recent_strain_milli": 480000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.7,
+        "sleep_performance_percentage": 89,
+        "sleep_consistency_percentage": 85,
+        "sleep_efficiency_percentage": 89
+      }
+    },
+    {
+      "id": "b960df1f-1715-4d76-afc1-aaeb340ce8c9",
+      "cycle_id": 1000356,
+      "user_id": 10001,
+      "created_at": "2026-09-22T03:57:00.000Z",
+      "updated_at": "2026-09-22T11:45:00.000Z",
+      "start": "2026-09-22T03:57:00.000Z",
+      "end": "2026-09-22T11:45:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 28080000,
+          "total_awake_time_milli": 2580000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 15600000,
+          "total_slow_wave_sleep_time_milli": 4440000,
+          "total_rem_sleep_time_milli": 5460000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 900000,
+          "need_from_recent_strain_milli": 60000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.4,
+        "sleep_performance_percentage": 91,
+        "sleep_consistency_percentage": 78,
+        "sleep_efficiency_percentage": 91
+      }
+    },
+    {
+      "id": "d2bfbc31-805f-4a69-9700-78c15cbe693e",
+      "cycle_id": 1000357,
+      "user_id": 10001,
+      "created_at": "2026-09-23T03:24:00.000Z",
+      "updated_at": "2026-09-23T12:30:00.000Z",
+      "start": "2026-09-23T03:24:00.000Z",
+      "end": "2026-09-23T12:30:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 32760000,
+          "total_awake_time_milli": 2340000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 18360000,
+          "total_slow_wave_sleep_time_milli": 5520000,
+          "total_rem_sleep_time_milli": 6540000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 720000,
+          "need_from_recent_strain_milli": 360000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 15.1,
+        "sleep_performance_percentage": 100,
+        "sleep_consistency_percentage": 78,
+        "sleep_efficiency_percentage": 93
+      }
+    },
+    {
+      "id": "c9162eb7-1c96-4b9b-9d67-9515f8c5ef5c",
+      "cycle_id": 1000358,
+      "user_id": 10001,
+      "created_at": "2026-09-24T03:59:00.000Z",
+      "updated_at": "2026-09-24T10:29:00.000Z",
+      "start": "2026-09-24T03:59:00.000Z",
+      "end": "2026-09-24T10:29:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 23400000,
+          "total_awake_time_milli": 2100000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 11400000,
+          "total_slow_wave_sleep_time_milli": 4560000,
+          "total_rem_sleep_time_milli": 5340000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 0,
+          "need_from_recent_strain_milli": 1860000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.8,
+        "sleep_performance_percentage": 74,
+        "sleep_consistency_percentage": 86,
+        "sleep_efficiency_percentage": 91
+      }
+    },
+    {
+      "id": "40987d5c-5e8a-45cb-afb7-19ba996d9303",
+      "cycle_id": 1000359,
+      "user_id": 10001,
+      "created_at": "2026-09-25T03:54:00.000Z",
+      "updated_at": "2026-09-25T12:58:00.000Z",
+      "start": "2026-09-25T03:54:00.000Z",
+      "end": "2026-09-25T12:58:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 32640000,
+          "total_awake_time_milli": 2460000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 18120000,
+          "total_slow_wave_sleep_time_milli": 5940000,
+          "total_rem_sleep_time_milli": 6120000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 2280000,
+          "need_from_recent_strain_milli": -780000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.1,
+        "sleep_performance_percentage": 100,
+        "sleep_consistency_percentage": 83,
+        "sleep_efficiency_percentage": 92
+      }
+    },
+    {
+      "id": "faf2be80-833b-4e78-a1c5-0cc819e32dbe",
+      "cycle_id": 1000360,
+      "user_id": 10001,
+      "created_at": "2026-09-26T03:26:00.000Z",
+      "updated_at": "2026-09-26T11:31:00.000Z",
+      "start": "2026-09-26T03:26:00.000Z",
+      "end": "2026-09-26T11:31:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 29100000,
+          "total_awake_time_milli": 3060000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 13980000,
+          "total_slow_wave_sleep_time_milli": 5580000,
+          "total_rem_sleep_time_milli": 6480000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 0,
+          "need_from_recent_strain_milli": 960000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.7,
+        "sleep_performance_percentage": 93,
+        "sleep_consistency_percentage": 77,
+        "sleep_efficiency_percentage": 89
+      }
+    },
+    {
+      "id": "5fcdf4b8-0c80-43f0-8c88-4185b1bad5eb",
+      "cycle_id": 1000361,
+      "user_id": 10001,
+      "created_at": "2026-09-27T03:00:00.000Z",
+      "updated_at": "2026-09-27T10:07:00.000Z",
+      "start": "2026-09-27T03:00:00.000Z",
+      "end": "2026-09-27T10:07:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 25620000,
+          "total_awake_time_milli": 3120000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 12360000,
+          "total_slow_wave_sleep_time_milli": 4560000,
+          "total_rem_sleep_time_milli": 5580000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 600000,
+          "need_from_recent_strain_milli": -600000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.6,
+        "sleep_performance_percentage": 83,
+        "sleep_consistency_percentage": 73,
+        "sleep_efficiency_percentage": 88
+      }
+    },
+    {
+      "id": "51d41c6a-5731-4c46-97cb-9e5b03379b0b",
+      "cycle_id": 1000362,
+      "user_id": 10001,
+      "created_at": "2026-09-28T02:57:00.000Z",
+      "updated_at": "2026-09-28T10:05:00.000Z",
+      "start": "2026-09-28T02:57:00.000Z",
+      "end": "2026-09-28T10:05:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 25680000,
+          "total_awake_time_milli": 1620000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 13200000,
+          "total_slow_wave_sleep_time_milli": 4680000,
+          "total_rem_sleep_time_milli": 6180000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 1320000,
+          "need_from_recent_strain_milli": 780000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.4,
+        "sleep_performance_percentage": 83,
+        "sleep_consistency_percentage": 85,
+        "sleep_efficiency_percentage": 94
+      }
+    },
+    {
+      "id": "87935334-fc20-494e-bf7d-a45e35221344",
+      "cycle_id": 1000362,
+      "user_id": 10001,
+      "created_at": "2026-09-28T17:15:00.000Z",
+      "updated_at": "2026-09-28T18:24:00.000Z",
+      "start": "2026-09-28T17:15:00.000Z",
+      "end": "2026-09-28T18:24:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": true,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 4140000,
+          "total_awake_time_milli": 540000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 2100000,
+          "total_slow_wave_sleep_time_milli": 720000,
+          "total_rem_sleep_time_milli": 780000
+        },
+        "sleep_needed": {
+          "baseline_milli": 0,
+          "need_from_sleep_debt_milli": 0,
+          "need_from_recent_strain_milli": 0,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.4,
+        "sleep_performance_percentage": null,
+        "sleep_consistency_percentage": null,
+        "sleep_efficiency_percentage": 87
+      }
+    },
+    {
+      "id": "48acdcf8-f92d-4dcd-805a-fd9405fe16de",
+      "cycle_id": 1000363,
+      "user_id": 10001,
+      "created_at": "2026-09-29T03:04:00.000Z",
+      "updated_at": "2026-09-29T11:00:00.000Z",
+      "start": "2026-09-29T03:04:00.000Z",
+      "end": "2026-09-29T11:00:00.000Z",
+      "timezone_offset": "-05:00",
+      "score_state": "SCORED",
+      "nap": false,
+      "score": {
+        "stage_summary": {
+          "total_in_bed_time_milli": 28560000,
+          "total_awake_time_milli": 2460000,
+          "total_no_data_time_milli": 0,
+          "total_light_sleep_time_milli": 14220000,
+          "total_slow_wave_sleep_time_milli": 5100000,
+          "total_rem_sleep_time_milli": 6780000
+        },
+        "sleep_needed": {
+          "baseline_milli": 27000000,
+          "need_from_sleep_debt_milli": 1500000,
+          "need_from_recent_strain_milli": -720000,
+          "need_from_recent_nap_milli": 0
+        },
+        "respiratory_rate": 14.9,
+        "sleep_performance_percentage": 94,
+        "sleep_consistency_percentage": 69,
+        "sleep_efficiency_percentage": 91
+      }
+    }
+  ]
+}
