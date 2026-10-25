@@ -48,6 +48,10 @@ def setup_logging() -> logging.Logger:
         lg.setLevel(logging.DEBUG)
         lg.propagate = False
 
+    # HTTP libraries log full request URLs at INFO/DEBUG; keep them quiet.
+    for noisy in ("httpx", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+
     console = logging.StreamHandler(sys.stdout)
     console.setLevel(logging.INFO)
     console.setFormatter(_ConsoleFormatter())

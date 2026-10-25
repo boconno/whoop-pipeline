@@ -61,3 +61,43 @@ def test_planted_values_never_reach_output_or_logs(tmp_path):
     for path in written:
         text = path.read_text(errors="ignore")
         assert MARKER not in text and "4242424" not in text, f"marker found in {path.name}"
+
+
+def test_credentials_tokens_and_api_bodies_never_reach_output_or_logs(monkeypatch, capsys):
+    """auth status/check with secrets and an API body that all contain the marker."""
+    import httpx
+    import pytest
+
+    from whoop_pipeline import cli
+    from whoop_pipeline.logs import log_file
+    from whoop_pipeline.whoop_api.tokens import Token, save_token
+
+    monkeypatch.setenv("WHOOP_CLIENT_ID", f"id-{MARKER}")
+    monkeypatch.setenv("WHOOP_CLIENT_SECRET", f"secret-{MARKER}")
+    monkeypatch.setenv("WHOOP_REDIRECT_URI", "http://localhost:8080/callback")
+    save_token(Token(f"access-{MARKER}", f"refresh-{MARKER}", 0, "offline read:cycles"))
+
+    def handler(request):
+        if request.url.path.endswith("/oauth2/token"):
+            body = {
+                "access_token": f"access2-{MARKER}",
+                "refresh_token": f"r2-{MARKER}",
+                "expires_in": 3600,
+            }
+            return httpx.Response(200, json=body)
+        return httpx.Response(
+            200, json={"records": [{"score": {"strain": MARKER}}], "next_token": MARKER}
+        )
+
+    monkeypatch.setattr(
+        cli, "make_http_client", lambda: httpx.Client(transport=httpx.MockTransport(handler))
+    )
+    for command in (["auth", "check"], ["auth", "status"], ["--debug", "auth", "check"]):
+        monkeypatch.setattr("sys.argv", ["whoop-pipeline", *command])
+        with pytest.raises(SystemExit) as exit_info:
+            cli.main()
+        assert exit_info.value.code == 0
+    out = capsys.readouterr().out
+    assert "returned 1 record" in out
+    assert MARKER not in out
+    assert MARKER not in log_file().read_text()

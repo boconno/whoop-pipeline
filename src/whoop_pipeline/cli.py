@@ -8,6 +8,7 @@ import argparse
 import logging
 import sys
 import time
+import webbrowser
 from pathlib import Path
 
 from whoop_pipeline import config, dbt_runner
@@ -25,6 +26,10 @@ from whoop_pipeline.ingest.api_json import load_api_json
 from whoop_pipeline.ingest.csv_export import load_csv_export
 from whoop_pipeline.logs import FILE_ONLY_LOGGER_NAME, log_file, setup_logging
 from whoop_pipeline.synthetic.generate import generate
+from whoop_pipeline.whoop_api import oauth
+from whoop_pipeline.whoop_api.client import WhoopClient, make_http_client
+from whoop_pipeline.whoop_api.credentials import load_credentials
+from whoop_pipeline.whoop_api.tokens import delete_token, load_token, save_token
 
 log = logging.getLogger("whoop_pipeline.cli")
 
@@ -83,6 +88,65 @@ def _report(args: argparse.Namespace) -> None:
     dbt_runner.report(db_path)
 
 
+def _auth_login(args: argparse.Namespace) -> None:
+    creds = load_credentials()
+    state = oauth.new_state()
+    url = oauth.authorize_url(creds, state)
+    log.info("opening your browser to log in to WHOOP (waiting up to 5 minutes)")
+    if not webbrowser.open(url):
+        # Printed, not logged: the address includes your client ID. Don't share it.
+        print(f"Couldn't open a browser. Open this address yourself:\n{url}")
+    code = oauth.wait_for_callback(creds.redirect_uri, state, oauth.LOGIN_TIMEOUT_S)
+    with make_http_client() as http:
+        token = oauth.exchange_code(http, creds, code)
+    save_token(token)
+    log.info("logged in; token saved to the macOS Keychain")
+    _log_token_status()
+
+
+def _log_token_status() -> None:
+    token = load_token()
+    if token is None:
+        raise UserInputError("not logged in to WHOOP", hint=oauth.LOGIN_HINT)
+    minutes = int(token.seconds_left() // 60)
+    log.info("granted scopes: %s", " ".join(token.scopes) or "(none reported)")
+    log.info(
+        "access token: %s",
+        f"valid for {minutes} more minutes" if minutes > 0 else "expired (refreshes on next use)",
+    )
+    log.info("refresh token: %s", "yes" if token.refresh_token else "no")
+    missing = sorted(set(oauth.SCOPES) - set(token.scopes))
+    if missing:
+        log.warning("scopes not granted: %s", " ".join(missing))
+    if not token.refresh_token:
+        log.warning(
+            "without a refresh token you'll need to log in again when the access token expires; "
+            "check that the 'offline' scope is enabled for your app"
+        )
+
+
+def _auth_status(args: argparse.Namespace) -> None:
+    _log_token_status()
+
+
+def _auth_check(args: argparse.Namespace) -> None:
+    with make_http_client() as http:
+        body = WhoopClient(load_credentials(), http).get_json("/v2/cycle", {"limit": 1})
+    records = body.get("records") if isinstance(body, dict) else None
+    if not isinstance(records, list):
+        raise UserInputError("the WHOOP API answered, but not with a list of records")
+    log.info("WHOOP API reachable: /v2/cycle returned %d record(s)", len(records))
+
+
+def _auth_logout(args: argparse.Namespace) -> None:
+    if args.revoke:
+        with make_http_client() as http:
+            WhoopClient(load_credentials(), http).revoke_access()
+        log.info("revoked this app's access to your WHOOP account")
+    removed = delete_token()
+    log.info("removed the saved token" if removed else "no saved token to remove")
+
+
 def _add_db_options(parser: argparse.ArgumentParser) -> None:
     target = parser.add_mutually_exclusive_group()
     target.add_argument(
@@ -133,6 +197,20 @@ def build_parser() -> argparse.ArgumentParser:
     rep = commands.add_parser("report", help="re-print the summary of the last dbt run")
     _add_db_options(rep)
     rep.set_defaults(func=_report)
+
+    auth = commands.add_parser("auth", help="log in to the WHOOP API (tokens go in the Keychain)")
+    auth_commands = auth.add_subparsers(dest="auth_command", required=True)
+    login = auth_commands.add_parser("login", help="log in through your browser")
+    login.set_defaults(func=_auth_login)
+    status = auth_commands.add_parser("status", help="show login state (never token values)")
+    status.set_defaults(func=_auth_status)
+    check = auth_commands.add_parser("check", help="fetch one cycle to prove the API works")
+    check.set_defaults(func=_auth_check)
+    logout = auth_commands.add_parser("logout", help="delete the saved token")
+    logout.add_argument(
+        "--revoke", action="store_true", help="also remove this app's access at WHOOP"
+    )
+    logout.set_defaults(func=_auth_logout)
     return parser
 
 

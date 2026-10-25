@@ -2,8 +2,10 @@
 
 Logging policy (applies to every message here, in logs and on the console):
 log names and counts only - table, column, file and test names, row counts, durations,
-exit codes. Never log data values: no cell values, no real timestamps (sleep and wake
-times are health data), no tokens, no API response bodies.
+exit codes, HTTP status codes and API paths. Never log data values: no cell values, no
+real timestamps (sleep and wake times are health data), no credentials or tokens, no
+OAuth codes or state, no request headers, no URLs with query strings, no API response
+bodies.
 """
 
 import traceback
@@ -13,6 +15,7 @@ EXIT_OK = 0
 EXIT_CHECKS_FAILED = 1  # dbt models or data tests failed
 EXIT_USER_ERROR = 2  # something you can fix: missing files, tables, settings
 EXIT_BUG = 3  # unexpected error in whoop-pipeline itself
+EXIT_EXTERNAL = 4  # an outside service failed: the WHOOP API or the network
 EXIT_INTERRUPTED = 130  # Ctrl+C
 
 
@@ -37,6 +40,12 @@ class ChecksFailedError(PipelineError):
     """dbt models or data tests failed."""
 
     exit_code = EXIT_CHECKS_FAILED
+
+
+class ExternalServiceError(PipelineError):
+    """The WHOOP API or the network failed; usually worth retrying later."""
+
+    exit_code = EXIT_EXTERNAL
 
 
 class ToolFailedError(PipelineError):

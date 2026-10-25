@@ -11,8 +11,8 @@ are loaded into DuckDB, transformed with dbt, and visualized in Streamlit.
 - [x] Phase 0: guardrails (gitignore, secret scanning, linting, CI)
 - [x] Phase 1: synthetic data → DuckDB → first Streamlit chart
 - [x] Phase 2: dbt models and tests (API side is a PLACEHOLDER until Phase 4)
-- [ ] Phase 3: full dashboard
-- [ ] Phase 4: WHOOP v2 API ingestion
+- [ ] Phase 3: dashboard (on hold: data sources first)
+- [ ] Phase 4: WHOOP v2 API ingestion (4a login done; 4b fetch next)
 - [ ] Phase 5: polish
 
 ## Setup
@@ -82,6 +82,25 @@ uv run whoop-pipeline dbt --tmp-sample build
 WHOOP_DUCKDB_PATH="$TMPDIR/whoop-pipeline/sample.duckdb" uv run streamlit run src/whoop_pipeline/app.py
 ```
 
+## Connecting the WHOOP API
+
+Needs a WHOOP developer app (Developer Dashboard) with the redirect URL
+`http://localhost:8080/callback` and the scopes `read:cycles read:recovery read:sleep
+read:workout offline`. Set `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` and `WHOOP_REDIRECT_URI`
+in your shell, or in the git-ignored `.env` (see `.env.example`), then:
+
+```sh
+uv run --env-file .env whoop-pipeline auth login    # opens your browser; saves tokens to the Keychain
+uv run --env-file .env whoop-pipeline auth status   # scopes, minutes left, refresh token yes/no
+uv run --env-file .env whoop-pipeline auth check    # fetches ONE cycle and prints only a count
+uv run --env-file .env whoop-pipeline auth logout   # deletes the saved token (--revoke: also at WHOOP)
+```
+
+Tokens live in the macOS Keychain (item "whoop-pipeline"), never in files. Access tokens
+expire after about an hour and are refreshed automatically; refresh tokens rotate, so each
+new one is saved immediately. Credentials, tokens, login codes and API responses are never
+printed or logged.
+
 ## Errors, logs and what's safe to share
 
 Every command goes through one error handler (`run()` in `src/whoop_pipeline/cli.py`).
@@ -94,6 +113,7 @@ so anything printed in the terminal is safe to paste.
 | 1 | dbt models or data checks failed |
 | 2 | something you can fix: missing files, tables or settings (a `hint:` says what to run) |
 | 3 | a bug in whoop-pipeline: the message gives only the error type and code location |
+| 4 | an outside service failed (the WHOOP API or your network); usually worth retrying |
 
 - **`data/logs/pipeline.log`** (git-ignored): the same messages with timestamps, plus code
   locations for unexpected errors.
