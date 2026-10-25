@@ -18,6 +18,8 @@ from typing import NamedTuple
 
 import duckdb
 
+from whoop_pipeline.errors import UserInputError
+
 
 class ApiFile(NamedTuple):
     table: str
@@ -49,12 +51,20 @@ def load_api_json(conn: duckdb.DuckDBPyConnection, api_dir: Path) -> dict[str, i
     for file_name, api_file in API_FILES.items():
         path = api_dir / file_name
         if path.exists():
-            doc = json.loads(path.read_text())
-            fetched_at = _utc_naive(doc["fetched_at"])
+            try:
+                doc = json.loads(path.read_text())
+                fetched_at = _utc_naive(doc["fetched_at"])
+                endpoint, records = doc["endpoint"], doc["records"]
+            except (json.JSONDecodeError, KeyError, TypeError, ValueError) as err:
+                # Name the file and the problem type only; never the content.
+                raise UserInputError(
+                    f"{file_name} is not a valid saved API response ({type(err).__name__})",
+                    hint="expected keys: endpoint, fetched_at, records",
+                ) from err
             conn.execute(f"CREATE OR REPLACE TABLE {api_file.table} ({COLUMNS})")
             conn.executemany(
                 f"INSERT INTO {api_file.table} VALUES (?, ?, ?)",
-                [(doc["endpoint"], fetched_at, json.dumps(r)) for r in doc["records"]],
+                [(endpoint, fetched_at, json.dumps(r)) for r in records],
             )
         else:
             conn.execute(f"CREATE TABLE IF NOT EXISTS {api_file.table} ({COLUMNS})")

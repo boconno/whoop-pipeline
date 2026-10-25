@@ -10,6 +10,9 @@ from pathlib import Path
 
 import duckdb
 
+from whoop_pipeline import config
+from whoop_pipeline.errors import UserInputError
+
 # File name -> expected columns, in export order (the WHOOP app's "Export data" CSVs).
 EXPORT_FILES: dict[str, list[str]] = {
     "physiological_cycles.csv": [
@@ -93,9 +96,12 @@ def table_name(file_name: str) -> str:
 
 def load_csv_export(conn: duckdb.DuckDBPyConnection, csv_dir: Path) -> dict[str, int]:
     """Replace the raw tables with the CSVs in csv_dir. Returns rows loaded per table."""
+    unzip_hint = f"unzip all CSVs from your WHOOP export into {config.show_path(csv_dir)}/"
+    if not csv_dir.is_dir():
+        raise UserInputError(f"no folder at {config.show_path(csv_dir)}", hint=unzip_hint)
     missing = [name for name in EXPORT_FILES if not (csv_dir / name).exists()]
     if missing:
-        raise FileNotFoundError(f"Missing {', '.join(missing)} in {csv_dir}")
+        raise UserInputError(f"missing export files: {missing}", hint=unzip_hint)
 
     conn.execute("CREATE SCHEMA IF NOT EXISTS raw")
     row_counts = {}
@@ -110,7 +116,10 @@ def load_csv_export(conn: duckdb.DuckDBPyConnection, csv_dir: Path) -> dict[str,
         missing_cols = [col for col in EXPORT_FILES[file_name] if col not in actual]
         if missing_cols:
             # Column names only; never echo data values.
-            raise ValueError(f"{file_name} is missing expected columns: {missing_cols}")
+            raise UserInputError(
+                f"{file_name} is missing expected columns: {missing_cols}",
+                hint="the WHOOP export format may have changed; check the file's header row",
+            )
         row_counts[table] = conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
     for legacy in LEGACY_TABLES:
         conn.execute(f"DROP TABLE IF EXISTS {legacy}")

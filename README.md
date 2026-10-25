@@ -44,9 +44,10 @@ uv run whoop-pipeline dbt --source real build
 WHOOP_SOURCE=real uv run streamlit run src/whoop_pipeline/app.py
 ```
 
-dbt test failures report only **counts** of failing rows and the test name (which includes
-the column name), never the values. Lines like `Got 3 results, configured to fail if != 0`
-and the final `Done. PASS=… WARN=… ERROR=…` summary are safe to share.
+`whoop-pipeline dbt` prints a short summary instead of dbt's own output: only failing or
+warning checks, each with a count of rows and the test name (which includes the column
+name), then `Done. PASS=… WARN=… ERROR=…`. It never shows data values, so it is safe to
+share. See [Errors, logs and what's safe to share](#errors-logs-and-whats-safe-to-share).
 
 ## How the data flows
 
@@ -80,6 +81,29 @@ uv run whoop-pipeline build-sample-db              # prints where it was written
 uv run whoop-pipeline dbt --tmp-sample build
 WHOOP_DUCKDB_PATH="$TMPDIR/whoop-pipeline/sample.duckdb" uv run streamlit run src/whoop_pipeline/app.py
 ```
+
+## Errors, logs and what's safe to share
+
+Every command goes through one error handler (`run()` in `src/whoop_pipeline/cli.py`).
+Messages name files, tables, columns and tests and give counts, but **never data values**,
+so anything printed in the terminal is safe to paste.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | success (warnings are allowed) |
+| 1 | dbt models or data checks failed |
+| 2 | something you can fix: missing files, tables or settings (a `hint:` says what to run) |
+| 3 | a bug in whoop-pipeline: the message gives only the error type and code location |
+
+- **`data/logs/pipeline.log`** (git-ignored): the same messages with timestamps, plus code
+  locations for unexpected errors.
+- **`--debug`** (`uv run whoop-pipeline --debug <command>`): also writes the full error text
+  to that log file. It **may contain data values**, so don't share the log after using it.
+- **`dbt --verbose`**: shows dbt's own output instead of the summary. Not paste-safe.
+- **`uv run whoop-pipeline report --source real`**: re-prints the last dbt summary.
+- dbt's own files live next to each database, e.g. `data/dbt/whoop/{target,logs}`.
+- `tests/test_leaks.py` plants marker values in a sample database, runs the pipeline, and
+  fails if a marker shows up in any output or log. It runs in CI.
 
 ## Sample data
 

@@ -43,11 +43,22 @@ DB_PATH_ENV = "WHOOP_DUCKDB_PATH"
 
 def current_source() -> str:
     """Return the data source selected by WHOOP_SOURCE, defaulting to sample data."""
+    from whoop_pipeline.errors import UserInputError
+
     source = os.environ.get("WHOOP_SOURCE", DEFAULT_SOURCE)
     if source not in SOURCES:
-        raise ValueError(f"WHOOP_SOURCE must be one of {SOURCES}, got {source!r}")
+        raise UserInputError(f"WHOOP_SOURCE must be one of {SOURCES}, got {source!r}")
     return source
 
 
 def is_inside_data_dir(path: Path) -> bool:
     return path.resolve().is_relative_to(DATA_DIR.resolve())
+
+
+def show_path(path: Path) -> str:
+    """A path relative to the project when inside it, for shorter messages."""
+    path = Path(path)
+    resolved = path.resolve()
+    if resolved.is_relative_to(PROJECT_ROOT):
+        return str(resolved.relative_to(PROJECT_ROOT))
+    return str(path)

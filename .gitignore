@@ -28,9 +28,6 @@ __pycache__/
 # WHOOP export archives
 *.zip
 
-# macOS Finder metadata
-.DS_Store
-
 # dbt build output
 /transform/target/
 /transform/logs/

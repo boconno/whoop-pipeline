@@ -3,6 +3,7 @@ import csv
 import pytest
 
 from whoop_pipeline.db import connect
+from whoop_pipeline.errors import UserInputError
 from whoop_pipeline.ingest.csv_export import load_csv_export
 from whoop_pipeline.synthetic.generate import generate
 
@@ -51,7 +52,7 @@ def test_drops_pre_phase_2_table_names(tmp_path, csv_dir):
 def test_missing_files_raise_a_clear_error(tmp_path):
     with (
         connect(tmp_path / "test.duckdb") as conn,
-        pytest.raises(FileNotFoundError, match="sleeps.csv"),
+        pytest.raises(UserInputError, match="sleeps.csv"),
     ):
         load_csv_export(conn, tmp_path)
 
@@ -67,9 +68,7 @@ def test_missing_columns_are_named_without_echoing_values(tmp_path, csv_dir):
 
     with (
         connect(tmp_path / "test.duckdb") as conn,
-        pytest.raises(
-            ValueError, match=r"sleeps.csv is missing expected columns: \['Nap'\]"
-        ) as err,
+        pytest.raises(UserInputError, match=r"missing expected columns: \['Nap'\]") as err,
     ):
         load_csv_export(conn, csv_dir)
     assert "SECRET-VALUE" not in str(err.value)
