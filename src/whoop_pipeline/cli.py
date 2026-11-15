@@ -6,6 +6,8 @@ without data values, and turned into an exit code (see errors.py).
 
 import argparse
 import logging
+import os
+import shutil
 import sys
 import time
 import webbrowser
@@ -25,6 +27,7 @@ from whoop_pipeline.errors import (
 from whoop_pipeline.ingest.api_json import load_api_json
 from whoop_pipeline.ingest.csv_export import load_csv_export
 from whoop_pipeline.logs import FILE_ONLY_LOGGER_NAME, log_file, setup_logging
+from whoop_pipeline.orchestration import home
 from whoop_pipeline.probe import probe_api
 from whoop_pipeline.synthetic.generate import generate
 from whoop_pipeline.whoop_api import oauth
@@ -162,6 +165,17 @@ def _fetch(args: argparse.Namespace) -> None:
     log.info("next: uv run whoop-pipeline load --source real")
 
 
+def _ui(args: argparse.Namespace) -> None:
+    command = home.dagster_dev_command()
+    if shutil.which(command[0]) is None:
+        raise UserInputError("dagster isn't installed", hint="run `uv sync`")
+    dagster_home = home.prepare_dagster_home(home.dagster_home())
+    os.environ["DAGSTER_HOME"] = str(dagster_home)
+    log.info("Dagster's history and logs: %s (local only)", config.show_path(dagster_home))
+    log.info("starting the Dagster UI at http://localhost:3000 (Ctrl+C to stop)")
+    os.execvp(command[0], command)  # hands this process over to Dagster
+
+
 def _add_db_options(parser: argparse.ArgumentParser) -> None:
     target = parser.add_mutually_exclusive_group()
     target.add_argument(
@@ -240,6 +254,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--full", action="store_true", help="re-download the whole history, not just recent days"
     )
     fetch.set_defaults(func=_fetch)
+
+    ui = commands.add_parser("ui", help="start Dagster's web UI to run and watch the pipeline")
+    ui.set_defaults(func=_ui)
     return parser
 
 

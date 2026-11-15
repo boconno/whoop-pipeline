@@ -141,3 +141,65 @@ def test_fetched_records_never_reach_output_or_logs(tmp_path, monkeypatch, capsy
     assert MARKER not in log_file().read_text()
     saved = next((tmp_path / "api" / "cycles").glob("*.json"))
     assert MARKER in saved.read_text()  # the data itself is saved, just never shown
+
+
+def _dagster_text(result) -> str:
+    """Every event Dagster stored for a run (messages, metadata, errors), as one string."""
+    from dagster._serdes import serialize_value
+
+    return "\n".join(serialize_value(e) for e in result.all_events)
+
+
+def test_planted_values_never_reach_dagster_events(tmp_path, capfd):
+    from dagster import AssetSelection, materialize
+
+    from whoop_pipeline.orchestration.assets import raw_api_tables, raw_export_tables
+    from whoop_pipeline.orchestration.dbt import whoop_dbt
+    from whoop_pipeline.orchestration.definitions import ALL_ASSETS
+    from whoop_pipeline.orchestration.resources import WhoopData
+
+    resources = {"whoop": WhoopData(db_path=str(tmp_path / "sample.duckdb"))}
+    raw = AssetSelection.assets(raw_export_tables, raw_api_tables)
+    assert materialize(ALL_ASSETS, selection=raw, resources=resources).success
+    _plant_markers(tmp_path / "sample.duckdb")
+
+    result = materialize(
+        ALL_ASSETS,
+        selection=AssetSelection.assets(whoop_dbt),
+        resources=resources,
+        raise_on_error=False,
+    )
+    assert not result.success
+    [failure] = [e for e in result.all_events if e.is_step_failure]
+    assert "dbt models or tests failed" in failure.step_failure_data.error.message
+    assert "ERROR" in failure.step_failure_data.error.message  # the planted problems, by name
+    out, err = capfd.readouterr()
+    for text in (_dagster_text(result), out, err):
+        assert MARKER not in text and "4242424" not in text
+
+
+def test_unexpected_errors_reach_dagster_without_their_message(tmp_path, monkeypatch, capfd):
+    from dagster import AssetSelection, materialize
+
+    from whoop_pipeline.orchestration import assets
+    from whoop_pipeline.orchestration.definitions import ALL_ASSETS
+    from whoop_pipeline.orchestration.resources import WhoopData
+
+    def broken_load(conn, api_dir):
+        try:
+            raise ValueError(f"cause {MARKER}")
+        except ValueError as cause:
+            raise KeyError(f"value {MARKER}") from cause
+
+    monkeypatch.setattr(assets, "load_api_json", broken_load)
+    result = materialize(
+        ALL_ASSETS,
+        selection=AssetSelection.assets(assets.raw_api_tables),
+        resources={"whoop": WhoopData(db_path=str(tmp_path / "x.duckdb"))},
+        raise_on_error=False,
+    )
+    [failure] = [e for e in result.all_events if e.is_step_failure]
+    assert "unexpected KeyError at" in failure.step_failure_data.error.message
+    out, err = capfd.readouterr()
+    for text in (_dagster_text(result), out, err):
+        assert MARKER not in text

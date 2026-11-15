@@ -70,23 +70,29 @@ def write_atomic(path: Path, doc: dict) -> None:
     os.replace(temp, path)
 
 
+def fetch_kind(
+    client: WhoopClient, api_dir: Path, kind: str, full: bool = False, now: datetime | None = None
+) -> FetchResult:
+    """Fetch one kind from API_FILES into api_dir/<kind>/."""
+    now = now or datetime.now(UTC)
+    api_file = API_FILES[kind]
+    kind_dir = api_dir / kind
+    for leftover in kind_dir.glob(f"*{TEMP_SUFFIX}"):  # from an interrupted earlier run
+        leftover.unlink()
+    previous = None if full else saved_files(kind_dir)
+    start = previous[-1].fetched_at - LOOKBACK if previous else None
+    records, pages = fetch_pages(client, api_file.endpoint, start)
+    path = kind_dir / saved_file_name(now, full=start is None)
+    doc = {"endpoint": api_file.endpoint, "fetched_at": _api_time(now), "records": records}
+    write_atomic(path, doc)
+    span = "full history" if start is None else f"since {LOOKBACK.days} days before last fetch"
+    log.info("%-10s %3d page(s), %5d record(s)  (%s)", kind, pages, len(records), span)
+    return FetchResult(pages, len(records), start is None, path)
+
+
 def fetch_all(
     client: WhoopClient, api_dir: Path, full: bool = False, now: datetime | None = None
 ) -> dict[str, FetchResult]:
     """Fetch every kind in API_FILES into api_dir/<kind>/. Returns a result per kind."""
     now = now or datetime.now(UTC)
-    results = {}
-    for kind, api_file in API_FILES.items():
-        kind_dir = api_dir / kind
-        for leftover in kind_dir.glob(f"*{TEMP_SUFFIX}"):  # from an interrupted earlier run
-            leftover.unlink()
-        previous = None if full else saved_files(kind_dir)
-        start = previous[-1].fetched_at - LOOKBACK if previous else None
-        records, pages = fetch_pages(client, api_file.endpoint, start)
-        path = kind_dir / saved_file_name(now, full=start is None)
-        doc = {"endpoint": api_file.endpoint, "fetched_at": _api_time(now), "records": records}
-        write_atomic(path, doc)
-        results[kind] = FetchResult(pages, len(records), start is None, path)
-        span = "full history" if start is None else f"since {LOOKBACK.days} days before last fetch"
-        log.info("%-10s %3d page(s), %5d record(s)  (%s)", kind, pages, len(records), span)
-    return results
+    return {kind: fetch_kind(client, api_dir, kind, full, now) for kind in API_FILES}

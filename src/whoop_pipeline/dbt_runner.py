@@ -48,7 +48,9 @@ def check_raw_tables(db_path: Path, load_hint: str) -> None:
     """Fail early, with the command to fix it, if the database or raw tables are missing."""
     if not db_path.exists():
         raise UserInputError(f"no database at {config.show_path(db_path)}", hint=load_hint)
-    with connect(db_path, read_only=True) as conn:
+    # Not read-only: dbt-duckdb keeps its connection open within a process (e.g. a Dagster
+    # run), and DuckDB refuses a second connection to that file with different settings.
+    with connect(db_path) as conn:
         present = {
             f"{schema}.{name}"
             for schema, name in conn.execute(
@@ -92,6 +94,33 @@ def report(db_path: Path) -> None:
     log.info("Done. %s TOTAL=%d", totals, sum(counts.values()))
     if counts["ERROR"]:
         raise ChecksFailedError(f"{counts['ERROR']} dbt models or tests failed")
+
+
+def parse_project(target_path: Path) -> Path:
+    """Write dbt's manifest.json (models, tests and their SQL; no data) and return its path."""
+    from dbt.cli.main import dbtRunner
+
+    previous = os.environ.get(config.DB_PATH_ENV)
+    os.environ.setdefault(config.DB_PATH_ENV, str(config.TMP_SAMPLE_DB))  # parse never opens it
+    args = [
+        "parse",
+        "--project-dir", str(config.DBT_DIR),
+        "--profiles-dir", str(config.DBT_DIR),
+        "--target-path", str(target_path),
+        "--log-path", str(target_path / "logs"),
+        "--log-level", "none",
+    ]  # fmt: skip
+    try:
+        result = dbtRunner().invoke(args)
+    finally:
+        if previous is None:
+            os.environ.pop(config.DB_PATH_ENV, None)
+    if not result.success:
+        raise ToolFailedError(
+            "dbt could not parse the project",
+            hint="run `uv run whoop-pipeline dbt --verbose parse` to see why",
+        )
+    return target_path / "manifest.json"
 
 
 def run_dbt(db_path: Path, dbt_args: list[str], verbose: bool, load_hint: str) -> None:

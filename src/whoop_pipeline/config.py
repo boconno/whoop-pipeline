@@ -37,6 +37,9 @@ DB_PATHS = {
 # Throwaway sample database outside the repo, for development and CI.
 TMP_SAMPLE_DB = Path(tempfile.gettempdir()) / "whoop-pipeline" / "sample.duckdb"
 
+# Dagster's run history, event logs and captured output (see `whoop-pipeline ui`).
+DAGSTER_HOME = DATA_DIR / "dagster"
+
 # Overrides the database the dashboard and dbt read (set by `whoop-pipeline dbt`).
 DB_PATH_ENV = "WHOOP_DUCKDB_PATH"
 
