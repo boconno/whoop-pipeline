@@ -20,13 +20,21 @@ from dagster import (
 )
 
 from whoop_pipeline.db import connect
-from whoop_pipeline.errors import PipelineError, safe_location
+from whoop_pipeline.errors import (
+    EXIT_CHECKS_FAILED,
+    EXIT_USER_ERROR,
+    PipelineError,
+    safe_location,
+)
 from whoop_pipeline.ingest.api_json import API_FILES, load_api_json, saved_files
 from whoop_pipeline.ingest.csv_export import EXPORT_FILES, load_csv_export, table_name
 from whoop_pipeline.orchestration.resources import WhoopData
 from whoop_pipeline.whoop_api.client import WhoopClient, make_http_client
 from whoop_pipeline.whoop_api.credentials import load_credentials
 from whoop_pipeline.whoop_api.fetch import fetch_kind
+
+# Failures a retry can't fix: failed dbt checks, and things you need to fix yourself.
+NO_RETRY_EXIT_CODES = {EXIT_CHECKS_FAILED, EXIT_USER_ERROR}
 
 
 @contextmanager
@@ -38,7 +46,11 @@ def safe_errors() -> Iterator[None]:
         raise  # Dagster's own errors name assets and steps, never data
     except PipelineError as err:
         hint = f" (hint: {err.hint})" if err.hint else ""
-        raise Failure(err.message + hint, metadata={"exit_code": err.exit_code}) from None
+        raise Failure(
+            err.message + hint,
+            metadata={"exit_code": err.exit_code},
+            allow_retries=err.exit_code not in NO_RETRY_EXIT_CODES,
+        ) from None
     except Exception as err:
         raise Failure(
             f"unexpected {type(err).__name__} at {safe_location(err)}: a bug in whoop-pipeline, "

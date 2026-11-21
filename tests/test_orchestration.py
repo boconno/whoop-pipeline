@@ -131,3 +131,51 @@ def test_ui_command_starts_dagster_dev_with_a_local_home(tmp_path, monkeypatch):
     assert cli.run(cli.build_parser().parse_args(["ui"])) == 0
     assert started == [["dagster", "dev", "--module-name", home.DEFINITIONS_MODULE]]
     assert (tmp_path / "dh" / "dagster.yaml").exists()
+
+
+def test_daily_schedule_runs_everything_and_starts_switched_off():
+    from dagster import DefaultScheduleStatus
+
+    schedule = defs.resolve_schedule_def("whoop_daily_schedule")
+    assert schedule.cron_schedule == "0 9 * * *"
+    assert schedule.execution_timezone == "America/New_York"
+    assert schedule.default_status == DefaultScheduleStatus.STOPPED
+    job = defs.resolve_job_def("whoop_daily")
+    selected = {k.to_user_string() for k in job.asset_layer.selected_asset_keys}
+    assert {"api_files/cycles", "export/export_sleeps", "marts/fct_cycles"} <= selected
+    assert "export_csv_files" not in selected  # supplied by you, not built
+
+
+@pytest.mark.parametrize(
+    ("error", "attempts"),
+    [("external", 2), ("user", 1)],  # outside-service failures are retried; your fixes aren't
+)
+def test_daily_job_retries_once_only_when_a_retry_can_help(tmp_path, monkeypatch, error, attempts):
+    from dagster import Definitions, RetryPolicy, define_asset_job, in_process_executor
+
+    from whoop_pipeline.errors import ExternalServiceError, UserInputError
+    from whoop_pipeline.orchestration.schedule import daily_job
+
+    calls = []
+
+    def flaky(kind_dir):
+        calls.append(kind_dir)
+        raise (ExternalServiceError if error == "external" else UserInputError)("boom")
+
+    monkeypatch.setattr(assets, "saved_files", flaky)
+    policy = daily_job.op_retry_policy
+    assert (policy.max_retries, policy.delay) == (1, 600)
+    job = define_asset_job(
+        "t",
+        selection=AssetSelection.assets(AssetKey(["api_files", "cycles"])),
+        op_retry_policy=RetryPolicy(max_retries=policy.max_retries),  # same, without the wait
+    )
+    test_defs = Definitions(
+        assets=ALL_ASSETS,
+        jobs=[job],
+        resources={"whoop": WhoopData(db_path=str(tmp_path / "x.duckdb"))},
+        executor=in_process_executor,
+    )
+    result = test_defs.resolve_job_def("t").execute_in_process(raise_on_error=False)
+    assert not result.success
+    assert len(calls) == attempts

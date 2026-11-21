@@ -12,7 +12,8 @@ are loaded into DuckDB, transformed with dbt, and visualized in Streamlit.
 - [x] Phase 1: synthetic data → DuckDB → first Streamlit chart
 - [x] Phase 2: dbt models and tests
 - [ ] Phase 3: dashboard (on hold: data sources first)
-- [ ] Phase 4: WHOOP v2 API ingestion (4a login, 4b fetch and 4c real API models done; 4d overlap check next)
+- [x] Phase 4: WHOOP v2 API ingestion (login, fetch, real API models; the planned overlap check was skipped)
+- [x] Orchestration with Dagster (assets, dbt checks, daily schedule)
 - [ ] Phase 5: polish
 
 ## Setup
@@ -118,6 +119,43 @@ Tokens live in the macOS Keychain (item "whoop-pipeline"), never in files. Acces
 expire after about an hour and are refreshed automatically; refresh tokens rotate, so each
 new one is saved immediately. Credentials, tokens, login codes and API responses are never
 printed or logged.
+
+## Running it with Dagster
+
+[Dagster](https://dagster.io) runs the same steps as the commands above and shows them as
+a graph of *assets*: the saved API files, the raw tables and every dbt model, with each
+dbt test as a *check* on its model.
+
+```sh
+uv run whoop-pipeline ui                     # sample data; opens on http://localhost:3000
+WHOOP_SOURCE=real uv run whoop-pipeline ui   # your data: fetches from WHOOP, loads, runs dbt
+```
+
+Then go to **Assets** and click **Materialize all**, or pick single assets to rebuild only
+those. `ui` keeps running until you press Ctrl+C. Dagster reads `.env` from the project
+folder by itself (it prints the variable names, never their values), so it doesn't need
+`--env-file`. The source is fixed when `ui` starts.
+
+- **Assets:** `api_files/<kind>` (fetch; on sample data they just use the committed
+  files), `export/*` and `api/*` (the raw tables, loaded together), then `staging/*`,
+  `intermediate/*` and `marts/*` (dbt). `export_csv_files` is the export you unzip yourself.
+- **Daily schedule:** `whoop_daily_schedule` runs everything at 09:00 America/New_York
+  (`TIMEZONE` in `src/whoop_pipeline/orchestration/schedule.py`; it only sets when the job
+  runs, since timestamps are stored in UTC with their offset). It is created **off**:
+  switch it on under **Automation**. It only runs while `ui` is running, so not while your
+  laptop sleeps. A failed step is retried once, 10 minutes later, unless a retry can't
+  help (failed dbt checks, or something you need to fix, such as a missing file or login).
+- **History:** runs, event logs and captured output are kept in `data/dagster/`
+  (git-ignored). `ui` writes `data/dagster/dagster.yaml` on every start, with Dagster's
+  telemetry switched off.
+- `whoop-pipeline fetch --full` has no Dagster equivalent; use the command.
+
+**What's safe to share from the UI:** run and step status, asset metadata (row, page and
+record counts), check names with pass/fail, failure messages, and the event log (the same
+values-free messages as the CLI, including the `Done. PASS=…` summary). dbt runs quietly,
+as with `whoop-pipeline dbt`, and errors are shown only by type and code location.
+**Not safe to share:** a run's raw stdout/stderr ("compute logs") and anything in
+`data/dagster/`.
 
 ## Errors, logs and what's safe to share
 
