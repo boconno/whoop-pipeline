@@ -7,7 +7,15 @@
       "Read(~/.aws/**)",
       "Read(~/.config/gh/**)",
       "Read(./data/**)",
-      "Read(./**/*.duckdb)"
+      "Read(./**/*.duckdb)",
+      "Read(./**/*.parquet)",
+      "Read(**/token.json)",
+      "Read(**/secrets.env)",
+      "Read(~/Downloads/**)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sftp:*)",
+      "Bash(rsync:*)"
     ]
   }
 }
