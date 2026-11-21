@@ -38,6 +38,9 @@ Do these first, before any credentials or data go on the Pi:
 2. Automatic security updates: `unattended-upgrades` installed and `active`.
 3. Firewall: `ufw` active, allowing only SSH (and mDNS) from your home network.
 
+Commands marked *on the Mac* run in the project folder on your Mac (`data/` and `.env`
+are relative to it); everything else runs on the Pi, over SSH.
+
 ## 1. Install
 
 On the Pi:
@@ -66,9 +69,12 @@ The file needs plain `NAME=value` lines (`WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET
 ## 3. Log in to WHOOP from the Pi
 
 The Pi has no browser, so the login page opens on your Mac and WHOOP's redirect to
-`localhost:8080` is carried back to the Pi through SSH:
+`localhost:8080` is carried back to the Pi through SSH. The tunnel points at
+`127.0.0.1`, not `localhost`: the login listener (like the UI) listens on IPv4 only, and
+`localhost` would try IPv6 first (`channel 3: open failed: connect failed: Connection
+refused`).
 ```sh
-ssh -L 8080:localhost:8080 <user>@<pi>.local    # on the Mac
+ssh -L 8080:127.0.0.1:8080 <user>@<pi>.local    # on the Mac
 sudo whoop-run auth login --no-browser                       # in that SSH session
 ```
 Open the printed address in your Mac's browser and approve. Then check it, and log the
@@ -100,8 +106,11 @@ sudo whoop-run dbt build         # paste-safe summary: Done. PASS=... WARN=... E
 ## 6. Open the UI and switch the schedule on
 
 ```sh
-ssh -N -L 3000:localhost:3000 <user>@<pi>.local    # on the Mac; leave it open
+ssh -N -L 3000:127.0.0.1:3000 <user>@<pi>.local    # on the Mac; leave it open
 ```
+If it says `bind [127.0.0.1]:3000: Address already in use`, the Mac's own Dagster
+(`whoop-pipeline ui`) is still running: stop it (Ctrl+C in its terminal), since the Pi now
+owns the WHOOP login.
 Go to http://localhost:3000, then **Automation** -> `whoop_daily_schedule` -> on. It runs
 at 09:00 America/New_York every day and retries a failed step once, 10 minutes later.
 

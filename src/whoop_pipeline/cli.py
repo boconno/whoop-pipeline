@@ -110,7 +110,7 @@ def _auth_login(args: argparse.Namespace) -> None:
     with make_http_client() as http:
         token = oauth.exchange_code(http, creds, code)
     save_token(token)
-    where = "the file $WHOOP_TOKEN_FILE names" if token_file() else "the macOS Keychain"
+    where = "the token file ($WHOOP_TOKEN_FILE)" if token_file() else "the macOS Keychain"
     log.info("logged in; token saved to %s", where)
     _log_token_status()
 
@@ -163,7 +163,7 @@ def _fetch(args: argparse.Namespace) -> None:
     with make_http_client() as http:
         fetch_all(WhoopClient(load_credentials(), http), api_dir, full=args.full)
     log.info("saved to %s", config.show_path(api_dir))
-    log.info("next: uv run whoop-pipeline load --source real")
+    log.info("next: run `load` to load the saved files into the database")
 
 
 def _ui(args: argparse.Namespace) -> None:
