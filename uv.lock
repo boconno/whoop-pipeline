@@ -3170,6 +3170,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dagster" },
     { name = "dagster-dbt" },
+    { name = "dagster-webserver" },
     { name = "dbt-duckdb" },
     { name = "duckdb" },
     { name = "httpx" },
@@ -3180,7 +3181,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "dagster-webserver" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
@@ -3190,6 +3190,7 @@ dev = [
 requires-dist = [
     { name = "dagster", specifier = ">=1.13.30" },
     { name = "dagster-dbt", specifier = ">=0.29.30" },
+    { name = "dagster-webserver", specifier = ">=1.13.30" },
     { name = "dbt-duckdb", specifier = ">=1.11.0" },
     { name = "duckdb", specifier = ">=2.0.0" },
     { name = "httpx", specifier = ">=0.28.1" },
@@ -3200,7 +3201,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "dagster-webserver", specifier = ">=1.13.30" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "ruff", specifier = ">=0.17.2" },

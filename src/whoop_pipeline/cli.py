@@ -34,7 +34,7 @@ from whoop_pipeline.whoop_api import oauth
 from whoop_pipeline.whoop_api.client import WhoopClient, make_http_client
 from whoop_pipeline.whoop_api.credentials import load_credentials
 from whoop_pipeline.whoop_api.fetch import fetch_all
-from whoop_pipeline.whoop_api.tokens import delete_token, load_token, save_token
+from whoop_pipeline.whoop_api.tokens import delete_token, load_token, save_token, token_file
 
 log = logging.getLogger("whoop_pipeline.cli")
 
@@ -102,15 +102,16 @@ def _auth_login(args: argparse.Namespace) -> None:
     creds = load_credentials()
     state = oauth.new_state()
     url = oauth.authorize_url(creds, state)
-    log.info("opening your browser to log in to WHOOP (waiting up to 5 minutes)")
-    if not webbrowser.open(url):
+    if args.no_browser or not webbrowser.open(url):
         # Printed, not logged: the address includes your client ID. Don't share it.
-        print(f"Couldn't open a browser. Open this address yourself:\n{url}")
+        print(f"Open this address in your browser to log in to WHOOP:\n{url}")
+    log.info("waiting up to 5 minutes for the WHOOP login to finish")
     code = oauth.wait_for_callback(creds.redirect_uri, state, oauth.LOGIN_TIMEOUT_S)
     with make_http_client() as http:
         token = oauth.exchange_code(http, creds, code)
     save_token(token)
-    log.info("logged in; token saved to the macOS Keychain")
+    where = "the file $WHOOP_TOKEN_FILE names" if token_file() else "the macOS Keychain"
+    log.info("logged in; token saved to %s", where)
     _log_token_status()
 
 
@@ -233,9 +234,16 @@ def build_parser() -> argparse.ArgumentParser:
     _add_db_options(probe)
     probe.set_defaults(func=_probe_api)
 
-    auth = commands.add_parser("auth", help="log in to the WHOOP API (tokens go in the Keychain)")
+    auth = commands.add_parser(
+        "auth", help="log in to the WHOOP API (tokens go in the Keychain or $WHOOP_TOKEN_FILE)"
+    )
     auth_commands = auth.add_subparsers(dest="auth_command", required=True)
     login = auth_commands.add_parser("login", help="log in through your browser")
+    login.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="print the login address instead of opening a browser (e.g. over SSH)",
+    )
     login.set_defaults(func=_auth_login)
     status = auth_commands.add_parser("status", help="show login state (never token values)")
     status.set_defaults(func=_auth_status)

@@ -221,3 +221,49 @@ def test_failed_refresh_asks_to_log_in_again():
     with pytest.raises(UserInputError, match="invalid_grant") as err:
         _client(handler).get_json("/v2/cycle")
     assert "auth login" in err.value.hint
+
+
+# --- token file (machines without a keychain) -------------------------------------------
+
+
+def test_token_file_round_trip_is_private_and_skips_the_keychain(
+    tmp_path, monkeypatch, fake_keychain
+):
+    import stat
+
+    path = tmp_path / "state" / "token.json"
+    monkeypatch.setenv("WHOOP_TOKEN_FILE", str(path))
+    assert load_token() is None
+    save_token(_token())
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert load_token().refresh_token == "refresh-1"
+    assert fake_keychain.items == {}  # never touched
+    assert not list(path.parent.glob("*.tmp"))
+    assert delete_token() is True
+    assert delete_token() is False
+
+
+def test_token_file_readable_by_others_is_refused(tmp_path, monkeypatch):
+    path = tmp_path / "token.json"
+    monkeypatch.setenv("WHOOP_TOKEN_FILE", str(path))
+    save_token(_token())
+    path.chmod(0o644)
+    with pytest.raises(UserInputError) as err:
+        load_token()
+    assert "can be read by other users" in err.value.message
+    assert "refresh-1" not in err.value.message
+
+
+def test_rotated_token_is_saved_to_the_token_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("WHOOP_TOKEN_FILE", str(tmp_path / "token.json"))
+    save_token(_token(seconds=10))
+
+    def handler(request):
+        if request.url.path.endswith("/oauth2/token"):
+            body = {"access_token": "access-2", "refresh_token": "refresh-2", "expires_in": 3600}
+            return httpx.Response(200, json=body)
+        return httpx.Response(200, json={"records": []})
+
+    _client(handler).get_json("/v2/cycle")
+    assert load_token().refresh_token == "refresh-2"

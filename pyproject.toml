@@ -10,6 +10,7 @@ requires-python = ">=3.13"
 dependencies = [
     "dagster>=1.13.30",
     "dagster-dbt>=0.29.30",
+    "dagster-webserver>=1.13.30",
     "dbt-duckdb>=1.11.0",
     "duckdb>=2.0.0",
     "httpx>=0.28.1",
@@ -27,7 +28,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "dagster-webserver>=1.13.30",
     "pre-commit>=4.7.0",
     "pytest>=9.1.1",
     "ruff>=0.17.2",

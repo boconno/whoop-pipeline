@@ -14,7 +14,7 @@ from whoop_pipeline import config
 DEFINITIONS_MODULE = "whoop_pipeline.orchestration.definitions"
 
 DAGSTER_YAML = """\
-# Written by `whoop-pipeline ui` on every start; edits here are overwritten.
+# Written by `whoop-pipeline ui` (or the Pi services) on every start; edits are overwritten.
 telemetry:
   enabled: false
 python_logs:
@@ -36,3 +36,7 @@ def prepare_dagster_home(home: Path) -> Path:
 
 def dagster_dev_command() -> list[str]:
     return ["dagster", "dev", "--module-name", DEFINITIONS_MODULE]
+
+
+if __name__ == "__main__":  # used by the Raspberry Pi services before Dagster starts
+    prepare_dagster_home(dagster_home())

@@ -27,8 +27,9 @@ class MemoryKeyring(keyring.backend.KeyringBackend):
 
 @pytest.fixture(autouse=True)
 def _log_to_tmp(tmp_path, monkeypatch):
-    """Keep test runs out of data/logs/."""
+    """Keep test runs out of data/logs/, and on the fake Keychain unless a test opts in."""
     monkeypatch.setenv("WHOOP_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.delenv("WHOOP_TOKEN_FILE", raising=False)
 
 
 @pytest.fixture(autouse=True)

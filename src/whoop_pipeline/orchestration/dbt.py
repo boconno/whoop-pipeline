@@ -6,6 +6,7 @@ output, including error text that can quote data, into Dagster's logs. Results a
 back from run_results.json: statuses and failing-row counts only.
 """
 
+import fcntl
 import json
 import os
 from collections.abc import Iterator
@@ -37,8 +38,17 @@ class WhoopTranslator(DagsterDbtTranslator):
         return super().get_group_name(dbt_resource_props)
 
 
+def _parse_manifest() -> dict:
+    """Parse the dbt project. A lock makes processes that load these definitions at the
+    same time (the daemon, the web UI, each run) take turns on the shared folder."""
+    MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
+    with open(MANIFEST_DIR / "parse.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return json.loads(dbt_runner.parse_project(MANIFEST_DIR).read_text())
+
+
 TRANSLATOR = WhoopTranslator()
-MANIFEST = json.loads(dbt_runner.parse_project(MANIFEST_DIR).read_text())
+MANIFEST = _parse_manifest()
 
 
 def _check_result(check_key, result: dict) -> AssetCheckResult:

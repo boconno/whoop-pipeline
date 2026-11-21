@@ -1,7 +1,7 @@
 """Authenticated requests to the WHOOP v2 API.
 
 - Uses the saved token, refreshing it shortly before it expires or after a 401.
-  Refresh tokens rotate, so the new token is saved to the Keychain right away.
+  Refresh tokens rotate, so the new token is saved right away (see tokens.py).
 - 429 Too Many Requests: waits for X-RateLimit-Reset seconds (default limits are
   100 requests/minute and 10,000/day), up to a cap, then retries.
 - 5xx and network errors: a few retries with a growing pause.

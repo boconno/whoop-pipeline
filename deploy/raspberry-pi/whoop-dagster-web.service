@@ -1,0 +1,45 @@
+# Dagster's web UI. Listens on the Pi itself only (127.0.0.1): it has no login, so
+# reach it from your Mac through an SSH tunnel, never over the network.
+# Installed to /etc/systemd/system/ by setup.sh.
+[Unit]
+Description=whoop-pipeline: Dagster web UI (localhost only)
+After=whoop-dagster-daemon.service
+
+[Service]
+Type=simple
+User=whoop
+Group=whoop
+WorkingDirectory=/opt/whoop-pipeline
+EnvironmentFile=/etc/whoop-pipeline/settings.env
+EnvironmentFile=/etc/whoop-pipeline/secrets.env
+ExecStart=/opt/whoop-pipeline/.venv/bin/dagster-webserver --host 127.0.0.1 --port 3000 --module-name whoop_pipeline.orchestration.definitions
+Restart=on-failure
+RestartSec=30
+
+StateDirectory=whoop-pipeline
+StateDirectoryMode=0700
+UMask=0077
+
+# Same sandbox as the daemon: runs started from the UI run inside this service.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/whoop-pipeline/data /opt/whoop-pipeline/transform/target
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

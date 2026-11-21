@@ -149,6 +149,9 @@ folder by itself (it prints the variable names, never their values), so it doesn
   (git-ignored). `ui` writes `data/dagster/dagster.yaml` on every start, with Dagster's
   telemetry switched off.
 - `whoop-pipeline fetch --full` has no Dagster equivalent; use the command.
+- **Always on:** to run the schedule without depending on your laptop, run it on a
+  Raspberry Pi as sandboxed systemd services: see
+  [deploy/raspberry-pi/README.md](deploy/raspberry-pi/README.md).
 
 **What's safe to share from the UI:** run and step status, asset metadata (row, page and
 record counts), check names with pass/fail, failure messages, and the event log (the same
@@ -207,5 +210,6 @@ uv run pre-commit run --all-files   # run every hook, including gitleaks
   in the same layout `fetch` uses), committed. The only place CSV files are allowed in git.
 - `data/`, `*.duckdb`, `*.parquet`, `*.zip`: git-ignored, for your real data.
 - Credentials are read from environment variables. See `.env.example` for the names.
-- OAuth tokens are stored in the macOS keychain (via `keyring`), never on disk in the repo.
+- OAuth tokens are stored in the macOS keychain (via `keyring`), or on machines without one
+  in an owner-only file named by `WHOOP_TOKEN_FILE` (outside the repo); never in the repo.
 - Secrets are scanned by [gitleaks](https://github.com/gitleaks/gitleaks) in pre-commit and in CI.
