@@ -59,3 +59,12 @@ def test_scripts_parse_and_fail_fast(script):
     assert path.read_text().startswith("#!/usr/bin/env bash")
     assert "set -euo pipefail" in path.read_text()
     subprocess.run(["bash", "-n", str(path)], check=True)
+
+
+def test_updates_come_from_a_bundle_not_github():
+    # The repo is private: the Pi must never need GitHub credentials.
+    script = (DEPLOY / "update.sh").read_text()
+    assert 'pull --ff-only "$BUNDLE" main' in script
+    assert "bundle verify" in script
+    readme = (DEPLOY / "README.md").read_text()
+    assert "github.com/<you>" not in readme

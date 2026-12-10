@@ -43,11 +43,19 @@ are relative to it); everything else runs on the Pi, over SSH.
 
 ## 1. Install
 
+The repo is private, so the Pi gets the code as a git bundle copied from the Mac and
+never needs GitHub credentials. On the Mac:
+```sh
+git -C ~/projects/whoop-pipeline bundle create ~/whoop-pipeline.bundle main
+scp ~/whoop-pipeline.bundle <user>@<pi>.local:
+rm ~/whoop-pipeline.bundle
+```
 On the Pi:
 ```sh
 sudo apt install -y git
-sudo git clone https://github.com/<you>/whoop-pipeline.git /opt/whoop-pipeline
+sudo git clone -b main ~/whoop-pipeline.bundle /opt/whoop-pipeline
 sudo /opt/whoop-pipeline/deploy/raspberry-pi/setup.sh
+rm ~/whoop-pipeline.bundle
 ```
 `setup.sh` runs as root, so read it first. It installs uv, creates the `whoop` user and
 the folders above, installs the Python packages, and starts both services. Running it
@@ -119,7 +127,7 @@ at 09:00 America/New_York every day and retries a failed step once, 10 minutes l
 | Task | Command (on the Pi) |
 |---|---|
 | Are the services running? | `systemctl status whoop-dagster-daemon whoop-dagster-web` |
-| Update to the latest code | `sudo /opt/whoop-pipeline/deploy/raspberry-pi/update.sh` |
+| Update to the latest code | Mac: make the bundle and `scp` it (step 1), then `sudo /opt/whoop-pipeline/deploy/raspberry-pi/update.sh ~/whoop-pipeline.bundle` and `rm ~/whoop-pipeline.bundle` |
 | Re-download everything | `sudo whoop-run fetch --full` |
 | Service logs (local only) | `journalctl -u whoop-dagster-daemon -n 50` |
 
