@@ -21,9 +21,11 @@ from dagster import (
 
 from whoop_pipeline.db import connect
 from whoop_pipeline.errors import (
+    EXIT_BUG,
     EXIT_CHECKS_FAILED,
     EXIT_USER_ERROR,
     PipelineError,
+    WhoopAuthError,
     safe_location,
 )
 from whoop_pipeline.ingest.api_json import API_FILES, load_api_json, saved_files
@@ -46,15 +48,20 @@ def safe_errors() -> Iterator[None]:
         raise  # Dagster's own errors name assets and steps, never data
     except PipelineError as err:
         hint = f" (hint: {err.hint})" if err.hint else ""
+        # Identifiers only: the status file for pipeline-monitor reads these back.
+        metadata = {"exit_code": err.exit_code, "error_type": type(err).__name__}
+        if isinstance(err, WhoopAuthError):
+            metadata["auth_error_code"] = err.auth_code  # e.g. invalid_grant, never the token
         raise Failure(
             err.message + hint,
-            metadata={"exit_code": err.exit_code},
+            metadata=metadata,
             allow_retries=err.exit_code not in NO_RETRY_EXIT_CODES,
         ) from None
     except Exception as err:
         raise Failure(
             f"unexpected {type(err).__name__} at {safe_location(err)}: a bug in whoop-pipeline, "
             "not a problem with your data. Run the same step with the CLI and --debug for details.",
+            metadata={"exit_code": EXIT_BUG, "error_type": type(err).__name__},
         ) from None
 
 

@@ -15,6 +15,7 @@ Needs a Raspberry Pi with a **64-bit** OS (`uname -m` prints `aarch64`; DuckDB h
 | WHOOP login (OAuth token) | `/var/lib/whoop-pipeline/token.json` | the `whoop` user only (0600) |
 | WHOOP app credentials | `/etc/whoop-pipeline/secrets.env` | root only (0600); systemd hands them to the services |
 | Non-secret settings | `/etc/whoop-pipeline/settings.env` (from `settings.env` here) | everyone |
+| Status for pipeline-monitor: run times, results, counts | `/var/lib/pipeline-status/whoop/status.json` | `whoop` and the `pipeline-status` group (0640) |
 
 - **`whoop`** is a system user with no password and no login shell. The pipeline runs as
   this user, so your own account (and anything it runs) can't read the token or the data
@@ -135,6 +136,23 @@ at 09:00 America/New_York every day and retries a failed step once, 10 minutes l
 run status, asset metadata, check results and event log. **Not safe to share:** the
 journal and the UI's raw stdout/stderr without reading them first, and anything in
 `/opt/whoop-pipeline/data/`, `/var/lib/whoop-pipeline/` or `/etc/whoop-pipeline/secrets.env`.
+
+## pipeline-monitor
+
+After every daily run, three Dagster sensors write `/var/lib/pipeline-status/whoop/status.json`
+for pipeline-monitor (the Mac dashboard). It holds run times, results, the failed step,
+the error's class name, how many records were fetched, dbt PASS/WARN/ERROR counts with
+failing test names, and whether the WHOOP login works (with WHOOP's error code, such as
+`invalid_grant`, when you need to log in again). No health values, record dates, IDs,
+tokens or messages. See `src/whoop_pipeline/orchestration/status.py`.
+
+The folder is created by pipeline-monitor's `setup.sh`, so **run that first**, then update
+whoop-pipeline (`update.sh` restarts the services). The sandbox only makes the folder
+writable if it exists when the service starts; until then nothing is written and nothing
+breaks. Deploy well away from the 09:00 run.
+
+Check (Pi): `sudo ls -l /var/lib/pipeline-status/whoop/` after the next run, then
+`sudo -u monitor pipelines`. *Safe to paste:* both.
 
 ## If the SD card dies
 

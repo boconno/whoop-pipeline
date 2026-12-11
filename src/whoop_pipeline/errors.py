@@ -36,6 +36,19 @@ class UserInputError(PipelineError):
     exit_code = EXIT_USER_ERROR
 
 
+class WhoopAuthError(UserInputError):
+    """The WHOOP login no longer works and you need to log in again.
+
+    `auth_code` says why, as an identifier only: WHOOP's OAuth error code (e.g.
+    `invalid_grant`) or one of ours (`not_logged_in`, `no_refresh_token`, `http_401`,
+    `token_unreadable`). Never the token or a message.
+    """
+
+    def __init__(self, message: str, auth_code: str, hint: str | None = None):
+        super().__init__(message, hint)
+        self.auth_code = auth_code
+
+
 class ChecksFailedError(PipelineError):
     """dbt models or data tests failed."""
 

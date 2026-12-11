@@ -2,8 +2,9 @@
 # Installed to /etc/systemd/system/ by setup.sh.
 [Unit]
 Description=whoop-pipeline: Dagster daemon (daily schedule)
-Wants=network-online.target
-After=network-online.target
+Wants=network-online.target time-sync.target
+# time-sync: the Pi has no battery-backed clock; run times go in pipeline-monitor's status file.
+After=network-online.target time-sync.target
 
 [Service]
 Type=simple
@@ -27,6 +28,8 @@ UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/opt/whoop-pipeline/data /opt/whoop-pipeline/transform/target
+# pipeline-monitor's status folder. The leading '-': start even if it doesn't exist yet.
+ReadWritePaths=-/var/lib/pipeline-status/whoop
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

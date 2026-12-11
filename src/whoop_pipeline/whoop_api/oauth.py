@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import httpx
 
-from whoop_pipeline.errors import ExternalServiceError, UserInputError
+from whoop_pipeline.errors import ExternalServiceError, UserInputError, WhoopAuthError
 from whoop_pipeline.whoop_api.credentials import AppCredentials, local_callback_address
 from whoop_pipeline.whoop_api.tokens import Token
 
@@ -121,8 +121,9 @@ def _token_request(http: httpx.Client, form: dict[str, str], what: str) -> Token
             code = _short_code(response.json().get("error"))
         except ValueError:
             code = "unknown"
-        raise UserInputError(
+        raise WhoopAuthError(
             f"WHOOP rejected the request to {what} (HTTP {response.status_code}, {code})",
+            code,
             hint=LOGIN_HINT,
         )
     if not response.is_success:

@@ -21,7 +21,7 @@ from pathlib import Path
 import keyring
 import keyring.errors
 
-from whoop_pipeline.errors import UserInputError
+from whoop_pipeline.errors import UserInputError, WhoopAuthError
 
 KEYCHAIN_SERVICE = "whoop-pipeline"
 KEYCHAIN_ACCOUNT = "oauth-token"
@@ -65,8 +65,10 @@ def _parse(stored: str) -> Token:
     try:
         return Token(**json.loads(stored))
     except (ValueError, TypeError) as err:
-        raise UserInputError(
-            "the saved WHOOP login is unreadable", hint="run `whoop-pipeline auth login` again"
+        raise WhoopAuthError(
+            "the saved WHOOP login is unreadable",
+            "token_unreadable",
+            hint="run `whoop-pipeline auth login` again",
         ) from err
 
 

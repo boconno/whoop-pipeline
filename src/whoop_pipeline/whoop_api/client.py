@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 import httpx
 
-from whoop_pipeline.errors import ExternalServiceError, UserInputError
+from whoop_pipeline.errors import ExternalServiceError, WhoopAuthError
 from whoop_pipeline.whoop_api import oauth
 from whoop_pipeline.whoop_api.credentials import AppCredentials
 from whoop_pipeline.whoop_api.tokens import Token, load_token, save_token
@@ -47,15 +47,16 @@ class WhoopClient:
     def _current_token(self) -> Token:
         token = load_token()
         if token is None:
-            raise UserInputError("not logged in to WHOOP", hint=oauth.LOGIN_HINT)
+            raise WhoopAuthError("not logged in to WHOOP", "not_logged_in", hint=oauth.LOGIN_HINT)
         if token.seconds_left() < REFRESH_MARGIN_S:
             token = self._refresh(token)
         return token
 
     def _refresh(self, token: Token) -> Token:
         if not token.refresh_token:
-            raise UserInputError(
+            raise WhoopAuthError(
                 "the WHOOP login has expired and there is no refresh token",
+                "no_refresh_token",
                 hint="the app may lack the 'offline' scope; " + oauth.LOGIN_HINT,
             )
         log.debug("refreshing the WHOOP access token")
@@ -94,7 +95,9 @@ class WhoopClient:
                 token, refreshed = self._refresh(token), True
                 continue
             if status == 401:
-                raise UserInputError("WHOOP did not accept the login", hint=oauth.LOGIN_HINT)
+                raise WhoopAuthError(
+                    "WHOOP did not accept the login", "http_401", hint=oauth.LOGIN_HINT
+                )
             if status == 429 and attempt < MAX_ATTEMPTS:
                 wait = _reset_seconds(response)
                 if wait > MAX_RATE_LIMIT_WAIT_S:

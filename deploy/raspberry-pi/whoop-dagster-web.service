@@ -24,6 +24,8 @@ UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/opt/whoop-pipeline/data /opt/whoop-pipeline/transform/target
+# pipeline-monitor's status folder. The leading '-': start even if it doesn't exist yet.
+ReadWritePaths=-/var/lib/pipeline-status/whoop
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

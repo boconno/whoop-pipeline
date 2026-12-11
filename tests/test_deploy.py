@@ -35,6 +35,10 @@ def test_services_run_sandboxed_as_the_service_user(service):
         "CapabilityBoundingSet": "",
     }.items():
         assert unit[key] == [value], key
+    assert unit["ReadWritePaths"] == [
+        "/opt/whoop-pipeline/data /opt/whoop-pipeline/transform/target",
+        "-/var/lib/pipeline-status/whoop",  # optional: pipeline-monitor's status folder
+    ]
     assert unit["EnvironmentFile"] == [
         "/etc/whoop-pipeline/settings.env",
         "/etc/whoop-pipeline/secrets.env",
@@ -50,6 +54,15 @@ def test_settings_hold_no_secrets():
     settings = _settings(DEPLOY / "settings.env")
     assert settings["WHOOP_SOURCE"] == ["real"]
     assert not [k for k in settings if "SECRET" in k or "CLIENT" in k]
+    assert settings["WHOOP_STATUS_DIR"] == ["/var/lib/pipeline-status/whoop"]
+
+
+def test_daemon_starts_after_the_clock_is_set():
+    # Run times go in pipeline-monitor's status file; the Pi has no battery-backed clock.
+    unit = _settings(DEPLOY / "whoop-dagster-daemon.service")
+    for key in ("Wants", "After"):
+        [value] = unit[key]
+        assert "time-sync.target" in value.split(), key
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")

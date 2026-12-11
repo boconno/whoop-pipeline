@@ -23,6 +23,7 @@ for AI coding sessions; the `security-review` skill (`.claude/skills/`) is the c
 | OAuth token | macOS Keychain, item `whoop-pipeline` | `/var/lib/whoop-pipeline/token.json`, owner `whoop`, 0600 | **never** |
 | App credentials | `.env` (git-ignored) | `/etc/whoop-pipeline/secrets.env`, root, 0600 | **never** |
 | Dagster run history and logs | `data/dagster/` | `/opt/whoop-pipeline/data/dagster/` | **never** |
+| Status for pipeline-monitor (no data: times, statuses, counts, identifiers) | not written | `/var/lib/pipeline-status/whoop/status.json`, owner `whoop`, group `pipeline-status`, 0640 | **never** |
 
 **One owner for the WHOOP login.** WHOOP rotates the refresh token each time it's used,
 so exactly one machine fetches. Once the Pi is set up it is the owner, and the Mac is
@@ -64,7 +65,8 @@ logged out (`auth logout`, without `--revoke`).
 - **The code is owned by root,** so the service can't modify what it runs.
 - **systemd sandboxing:**
   - read-only system (`ProtectSystem=strict`) and no home folders
-  - writes only to `data/`, `transform/target/` and the token folder
+  - writes only to `data/`, `transform/target/`, the token folder and pipeline-monitor's
+    status folder
   - no capabilities, no new privileges, private `/tmp` and devices, `UMask=0077`
 - **Secrets file:** `/etc/whoop-pipeline/secrets.env` can be read by root only. systemd
   passes its values to the service.
@@ -85,7 +87,7 @@ logged out (`auth logout`, without `--revoke`).
 
 | Safe (names, counts, statuses) | Not safe (may contain values or secrets) |
 |---|---|
-| CLI output: `load`, `fetch`, `dbt`, `report`, `probe-api`, `auth status`/`check` | `--debug` log entries, `dbt --verbose` |
+| CLI output: `load`, `fetch`, `dbt`, `report`, `probe-api`, `auth status`/`check`; the pipeline-monitor status file and `pipelines` | `--debug` log entries, `dbt --verbose` |
 | Dagster: run and step status, asset metadata, check results, event log | Dagster's raw stdout/stderr ("compute logs"), `data/dagster/` |
 | `systemctl status`, `systemd-analyze` output, `ufw status`, `sshd -T` | `journalctl` output, until read first |
 | Public SSH keys and their fingerprints | Private keys, `.env`, `secrets.env`, `token.json`, the printed login address |
