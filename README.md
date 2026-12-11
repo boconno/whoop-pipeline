@@ -1,7 +1,20 @@
 # whoop-pipeline
 
-A personal data pipeline for WHOOP data: the official v2 API and the CSV data export
-are loaded into DuckDB, transformed with dbt, and visualized in Streamlit.
+A personal data pipeline for my [WHOOP](https://www.whoop.com) fitness tracker. It
+downloads sleep, recovery, strain and workout data from WHOOP's official API (and its CSV
+export), stores it in [DuckDB](https://duckdb.org), cleans and combines it with
+[dbt](https://www.getdbt.com), and charts it in [Streamlit](https://streamlit.io). It
+runs daily on a Raspberry Pi, scheduled by [Dagster](https://dagster.io).
+
+Because this is health data, much of the work went into keeping it private: tokens live
+in the Keychain or an owner-only file, errors and logs never contain data values, and a
+test plants marker values and fails if any of them leak into output. The Pi deployment
+runs as its own sandboxed user ([`docs/security.md`](docs/security.md)). Its status
+feeds my [pipeline-monitor](https://github.com/boconno/pipeline-monitor) dashboard, and
+[amex-pipeline](https://github.com/boconno/amex-pipeline) follows the same design for
+spending data.
+
+**Built with:** Python, uv, WHOOP API (OAuth), DuckDB, dbt, Dagster, Streamlit, systemd.
 
 > **All data in this repository is synthetic.** No real health data or credentials are
 > ever committed. Real data stays on your machine in the git-ignored `data/` folder.
